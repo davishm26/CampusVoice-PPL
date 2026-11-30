@@ -433,7 +433,7 @@
                                             name="judul"
                                             value="{{ old('judul') }}"
                                             required
-                                            placeholder="Contoh: AC Ruang Kelas A-301 Tidak Berfungsi"
+                                            placeholder="Contoh: AC Tidak Nyala"
                                             class="w-full rounded-lg border border-[#E5E7EB] py-2.5 px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:border-[#B01116] focus:ring-1 focus:ring-[#B01116] focus:outline-none transition"
                                         />
                                         <p class="text-[11px] text-[#6B7280] mt-1">Gunakan judul singkat dan spesifik.</p>
@@ -475,7 +475,7 @@
                                             name="lokasi"
                                             value="{{ old('lokasi') }}"
                                             required
-                                            placeholder="Contoh: Gedung A, Ruang A-301"
+                                            placeholder="Contoh: Lantai 2, Kelas 2.31"
                                             class="w-full rounded-lg border border-[#E5E7EB] py-2.5 px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:border-[#B01116] focus:ring-1 focus:ring-[#B01116] focus:outline-none transition"
                                         />
                                     </div>

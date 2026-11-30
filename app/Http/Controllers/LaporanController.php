@@ -654,7 +654,14 @@ class LaporanController extends Controller
             'progres' => 'required|integer|min:0|max:100',
             'catatan' => 'nullable|string|max:2000',
             'action_type' => 'nullable|string',
-            'bukti_penyelesaian' => 'nullable|file|max:5120',
+            'bukti_penyelesaian' => ($actionType === 'kembalikan')
+                ? 'nullable|file|max:5120'
+                : 'required_if:status,Selesai|nullable|file|max:5120',
+        ], [
+            'bukti_penyelesaian.required_if' => 'Unggah bukti penyelesaian wajib dilampirkan saat status laporan Selesai.',
+            'bukti_penyelesaian.required' => 'Unggah bukti penyelesaian wajib dilampirkan saat status laporan Selesai.',
+            'bukti_penyelesaian.file' => 'Berkas bukti penyelesaian harus berupa file yang valid.',
+            'bukti_penyelesaian.max' => 'Ukuran berkas bukti penyelesaian maksimal 5 MB.',
         ]);
 
         $statusBaru = $actionType === 'kembalikan' ? 'Menunggu Verifikasi' : $request->input('status');
