@@ -1,16 +1,9 @@
 @php
-    $dbTotal = \App\Models\Laporan::count();
-    $dbSelesai = \App\Models\Laporan::where('status', 'Selesai')->count();
-    $dbProses = \App\Models\Laporan::whereIn('status', ['Diproses', 'Diteruskan'])->count();
-    $dbMenunggu = \App\Models\Laporan::where('status', 'Menunggu Verifikasi')->count();
-
-    $statTotal = $dbTotal;
-    $statSelesai = $dbSelesai;
-    $statProses = $dbProses;
-    $statMenunggu = $dbMenunggu;
-
-    $sampleReport = \App\Models\Laporan::whereIn('status', ['Diproses', 'Diteruskan'])->latest()->first() 
-        ?? \App\Models\Laporan::latest()->first();
+    $hasLaporansTable = \Illuminate\Support\Facades\Schema::hasTable('laporans');
+    $statSelesai = $hasLaporansTable ? \App\Models\Laporan::where('status', 'Selesai')->count() : 0;
+    $statProses = $hasLaporansTable ? \App\Models\Laporan::whereIn('status', ['Diproses', 'Diteruskan'])->count() : 0;
+    $statMenunggu = $hasLaporansTable ? \App\Models\Laporan::where('status', 'Menunggu Verifikasi')->count() : 0;
+    $statTotal = $statSelesai + $statProses + $statMenunggu;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full scroll-smooth">
@@ -69,8 +62,13 @@
 
         /* Diagonal Hero Slice Style (#B01116 ke #58595B) */
         .hero-diagonal-slice {
-            clip-path: polygon(18% 0%, 100% 0%, 100% 100%, 0% 100%);
             background: linear-gradient(135deg, #B01116 0%, #7d161a 50%, #58595B 100%);
+        }
+
+        @media (max-width: 1023px) {
+            .hero-diagonal-slice {
+                clip-path: polygon(0% 12%, 100% 0%, 100% 100%, 0% 100%);
+            }
         }
 
         @media (min-width: 1024px) {
@@ -120,12 +118,12 @@
             <!-- Sisi Kanan: Tombol Masuk dengan Akun Kampus -->
             <div class="hidden md:flex items-center gap-2.5">
                 @auth
-                    <a href="{{ url('/dashboard') }}" 
+                    <a href="{{ url('/dashboard') }}"
                        class="inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-[#B01116] text-white text-sm font-semibold hover:bg-[#950e12] shadow-sm hover:shadow transition-all duration-200">
                         Buka Dashboard
                     </a>
                 @else
-                    <a href="{{ route('login') }}" 
+                    <a href="{{ route('login') }}"
                        class="inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-[#B01116] text-white text-sm font-semibold hover:bg-[#950e12] shadow-sm hover:shadow transition-all duration-200">
                         Masuk dengan Akun Kampus
                     </a>
@@ -191,7 +189,7 @@
     <!-- ========================================================= -->
     <section class="relative bg-white overflow-hidden py-14 lg:py-24">
         <!-- Angled Background Backdrop / Gradient "1v1" -->
-        <div class="absolute inset-y-0 right-0 w-full lg:w-3/5 hero-diagonal-slice pointer-events-none"></div>
+        <div class="absolute bottom-0 lg:inset-y-0 right-0 w-full h-[46%] sm:h-[48%] lg:h-auto lg:w-3/5 hero-diagonal-slice pointer-events-none"></div>
 
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
@@ -233,7 +231,7 @@
                                 </svg>
                             </a>
                         @else
-                            <a href="{{ route('login') }}" 
+                            <a href="{{ route('login') }}"
                                class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-[#B01116] text-white text-[15px] font-semibold hover:bg-[#950e12] shadow-sm hover:shadow-md transition-all duration-200">
                                 <span>Masuk dengan Akun Kampus</span>
                                 <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -317,43 +315,26 @@
 
                             <!-- Baris Nomor Tiket & Badge Status Diproses -->
                             <div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <div>
-                                        <p class="text-[10px] font-extrabold text-[#6B7280] tracking-wider uppercase">LAPORAN AKTIF</p>
-                                        <p class="text-xs font-bold text-[#252525]">CV-2026-00124</p>
-                                    </div>
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[#7C3AED] bg-[#F5F3FF]">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED]"></span>
-                                        Diproses
-                                    </span>
+                                <!-- Tag Laporan Aktif -->
+                                <p class="text-[10px] font-bold text-[#6B7280] tracking-wider uppercase mb-1.5">
+                                    LAPORAN AKTIF • CV-2026-00124
+                                </p>
+
+                                <!-- Judul Laporan -->
+                                <h3 class="text-base sm:text-lg font-bold text-[#252525] leading-snug mb-3">
+                                    Permohonan Perbaikan AC
+                                </h3>
+
+                                <!-- Status Badge -->
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[#7C3AED] bg-[#F5F3FF]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED]"></span>
+                                    <span>Diproses</span>
                                 </div>
 
-                                    <!-- Tag Laporan Aktif -->
-                                    <p class="text-[10px] font-bold text-[#6B7280] tracking-wider uppercase mb-1.5">
-                                        LAPORAN AKTIF {{ $sampleReport ? '• ' . $sampleReport->nomor_tiket : '' }}
-                                    </p>
-
-                                    <!-- Judul Laporan -->
-                                    <h3 class="text-base sm:text-lg font-bold text-[#252525] leading-snug mb-3">
-                                        {{ $sampleReport ? $sampleReport->judul : 'Permohonan Perbaikan AC' }}
-                                    </h3>
-
-                                    @php
-                                        $badgeStyle = $sampleReport ? $sampleReport->status_badge : ['text' => '#7C3AED', 'bg' => '#F5F3FF', 'dot' => '#7C3AED'];
-                                        $progressVal = $sampleReport ? $sampleReport->display_progres : 65;
-                                        $statusText = $sampleReport ? $sampleReport->status : 'Diproses';
-                                    @endphp
-
-                                    <!-- Status Badge -->
-                                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold" style="color: {{ $badgeStyle['text'] }}; background-color: {{ $badgeStyle['bg'] }};">
-                                        <span class="w-1.5 h-1.5 rounded-full" style="background-color: {{ $badgeStyle['dot'] }};"></span>
-                                        <span>{{ $statusText }}</span>
-                                    </div>
-
-                                    <!-- Progress Bar Merah #B01116 -->
-                                    <div class="w-full bg-[#E5E7EB] rounded-full h-2.5 mt-5 overflow-hidden">
-                                        <div class="bg-[#B01116] h-2.5 rounded-full transition-all duration-500" style="width: {{ $progressVal }}%;"></div>
-                                    </div>
+                                <!-- Progress Bar Merah #B01116 -->
+                                <div class="w-full bg-[#E5E7EB] rounded-full h-2.5 mt-5 overflow-hidden">
+                                    <div class="bg-[#B01116] h-2.5 rounded-full transition-all duration-500" style="width: 65%;"></div>
+                                </div>
 
                                 <!-- Progress Stepper Timeline Bawah (4 Steps) -->
                                 <div class="pt-6">
@@ -361,7 +342,7 @@
                                         <!-- Garis Penghubung Stepper -->
                                         <div class="absolute left-2.5 right-2.5 top-1/2 -translate-y-1/2 h-0.5 bg-[#E5E7EB] z-0">
                                             <!-- Bagian aktif (hijau ke merah) -->
-                                            <div class="h-0.5 bg-[#16A34A] transition-all duration-500" style="width: {{ $progressVal }}%;"></div>
+                                            <div class="h-0.5 bg-[#16A34A] transition-all duration-500" style="width: 65%;"></div>
                                         </div>
 
                                         <!-- Node 1: Selesai / Terkirim -->
@@ -370,26 +351,18 @@
                                         </div>
 
                                         <!-- Node 2: Terverifikasi -->
-                                        <div class="relative z-10 w-5 h-5 rounded-full {{ $progressVal >= 35 ? 'bg-[#16A34A]' : 'bg-white border-2 border-gray-300' }} border-2 border-white shadow-xs flex items-center justify-center">
-                                            @if ($progressVal >= 35)
-                                                <div class="w-2 h-2 rounded-full bg-white"></div>
-                                            @endif
+                                        <div class="relative z-10 w-5 h-5 rounded-full bg-[#16A34A] border-2 border-white shadow-xs flex items-center justify-center">
+                                            <div class="w-2 h-2 rounded-full bg-white"></div>
                                         </div>
 
-                                        <!-- Node 3: Sedang Diproses -->
-                                        <div class="relative z-10 w-5 h-5 rounded-full {{ $progressVal >= 65 ? 'bg-[#16A34A]' : ($progressVal >= 40 ? 'bg-white border-2 border-[#B01116]' : 'bg-white border-2 border-gray-300') }} shadow-xs flex items-center justify-center">
-                                            @if ($progressVal >= 65)
-                                                <div class="w-2 h-2 rounded-full bg-white"></div>
-                                            @elseif ($progressVal >= 40)
-                                                <div class="w-2 h-2 rounded-full bg-[#B01116]"></div>
-                                            @endif
+                                        <!-- Node 3: Sedang Diproses (Aktif) -->
+                                        <div class="relative z-10 w-5 h-5 rounded-full bg-white border-2 border-[#B01116] shadow-xs flex items-center justify-center">
+                                            <span class="absolute inline-flex h-full w-full rounded-full bg-[#B01116] opacity-30 animate-ping"></span>
+                                            <div class="relative w-2 h-2 rounded-full bg-[#B01116]"></div>
                                         </div>
 
                                         <!-- Node 4: Selesai -->
-                                        <div class="relative z-10 w-5 h-5 rounded-full {{ $progressVal >= 100 ? 'bg-[#16A34A]' : 'bg-white border-2 border-gray-300' }} shadow-xs flex items-center justify-center">
-                                            @if ($progressVal >= 100)
-                                                <div class="w-2 h-2 rounded-full bg-white"></div>
-                                            @endif
+                                        <div class="relative z-10 w-5 h-5 rounded-full bg-white border-2 border-gray-300 shadow-xs flex items-center justify-center">
                                         </div>
                                     </div>
                                 </div>
@@ -397,27 +370,10 @@
 
                         </div>
 
-                        <!-- Floating Badge 2 (Bawah Kiri): Notifikasi "Progres diperbarui Hari ini, 09.24" -->
-                        <div class="absolute -bottom-6 -left-3 sm:-left-8 z-20 bg-white/95 backdrop-blur-md rounded-2xl px-4 py-3 shadow-[0_15px_35px_-5px_rgba(0,0,0,0.25)] border border-white/80 flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-[#FCE8E8] text-[#B01116] flex items-center justify-center shrink-0">
-                                <svg class="w-5 h-5 text-[#B01116]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h4 class="text-xs sm:text-sm font-bold text-[#252525] leading-tight">Progres diperbarui</h4>
-                                <p class="text-[11px] text-[#6B7280] leading-tight mt-0.5">Hari ini, 09.24</p>
-                            </div>
-                        </div>
-
                         <!-- Floating Badge Bawah Kiri: "Progres diperbarui" -->
                         <div class="absolute -bottom-5 -left-2 sm:-left-6 z-20 bg-white rounded-xl px-4 py-2.5 shadow-xl border border-gray-100/80 flex items-center gap-2.5">
                             <!-- Bell Icon Biru #2563EB -->
                             <svg class="w-5 h-5 text-[#2563EB] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
-                            </svg>
-                            <span class="text-xs sm:text-sm font-semibold text-[#252525]">Progres diperbarui {{ $progressVal }}%</span>
-                        </div>
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
                             </svg>
                             <span class="text-xs sm:text-sm font-semibold text-[#252525]">Progres diperbarui 65%</span>
@@ -480,7 +436,7 @@
 
                         <!-- Deskripsi -->
                         <p class="text-sm text-[#6B7280] leading-relaxed">
-                            Isi formulir pengaduan atau aspirasi dengan informasi yang jelas.
+                            Isi formulir pengaduan atau aspirasi dengan informasi yang jelas, tersedia opsi kirim secara anonim.
                         </p>
                     </div>
                 </div>
@@ -685,6 +641,9 @@
                         <a href="#alur-penanganan" class="text-sm font-medium text-white/85 hover:text-white transition-colors">
                             Tentang
                         </a>
+                        <a href="#statistik" class="text-sm font-medium text-white/85 hover:text-white transition-colors">
+                            Statistik Pengaduan
+                        </a>
                         <a href="mailto:ssc@telkomuniversity.ac.id" class="text-sm font-medium text-white/85 hover:text-white transition-colors">
                             Pusat Bantuan
                         </a>
@@ -696,7 +655,7 @@
             <!-- Garis Pembatas Horizontal Tipis (border-t warna putih transparan) -->
             <div class="w-full border-t border-white/15 mt-10 sm:mt-12 pt-6">
                 <p class="text-xs text-white/50">
-                    © 2026 CampusVoice. Hak cipta dilindungi.
+                    © {{ date('Y') }} CampusVoice. Hak cipta dilindungi.
                 </p>
             </div>
 

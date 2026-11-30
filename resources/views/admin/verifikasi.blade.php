@@ -330,14 +330,14 @@
                     <!-- Pemisah Vertikal -->
                     <div class="h-6 w-px bg-[#E5E7EB]"></div>
 
-                    <!-- Profil Admin SSC: Siti Rahmawati -->
+                    <!-- Profil Admin SSC -->
                     <a href="{{ route('admin.profil') }}" class="flex items-center gap-2.5 group">
                         <div class="w-9 h-9 rounded-lg bg-[#FCE8E8] text-[#B01116] font-bold text-xs flex items-center justify-center shrink-0 ring-1 ring-[#B01116]/20">
-                            SR
+                            {{ $authUser->initials ?? 'SR' }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">Siti Rahmawati</p>
-                            <p class="text-[11px] text-[#6B7280] leading-tight">Admin SSC</p>
+                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">{{ $authUser->name ?? 'Siti Rahmawati' }}</p>
+                            <p class="text-[11px] text-[#6B7280] leading-tight">{{ $authUser->role ?? 'Admin SSC' }}</p>
                         </div>
                     </a>
                 </div>

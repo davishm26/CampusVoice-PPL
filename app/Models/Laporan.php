@@ -58,7 +58,9 @@ class Laporan extends Model
 
     public function trackings(): HasMany
     {
-        return $this->hasMany(LaporanTracking::class)->orderBy('created_at', 'desc');
+        return $this->hasMany(LaporanTracking::class)
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc');
     }
 
     public function getShortKategoriAttribute(): string
@@ -134,6 +136,7 @@ class Laporan extends Model
 
         return match ($status) {
             'Selesai' => 100,
+            'Ditolak' => 0,
             'Menunggu Verifikasi' => ($val > 0 && $val <= 30) ? $val : 10,
             'Diteruskan' => 35,
             'Diproses' => ($val >= 40 && $val < 100) ? $val : 60,

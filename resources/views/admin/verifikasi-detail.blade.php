@@ -130,6 +130,18 @@
         actionMessage: '',
         actionType: '',
         handleTeruskan() {
+            if (!this.check1 || !this.check2 || !this.check3) {
+                this.actionType = 'error';
+                this.actionMessage = 'Mohon lengkapi seluruh checklist verifikasi terlebih dahulu sebelum meneruskan laporan.';
+                return;
+            }
+            const targetUnit = this.unitPenangan || @js($laporan['rekomendasi_unit']);
+            if (!targetUnit) {
+                this.actionType = 'error';
+                this.actionMessage = 'Mohon pilih unit penangan tujuan terlebih dahulu.';
+                return;
+            }
+            this.actionMessage = '';
             this.showConfirmModal = true;
         },
         async confirmPenyaluran() {
@@ -166,6 +178,11 @@
             }
         },
         async handleTolak() {
+            if (!this.alasanTolak || !this.alasanTolak.trim()) {
+                this.actionType = 'error';
+                this.actionMessage = 'Mohon isi alasan penolakan laporan terlebih dahulu.';
+                return;
+            }
             try {
                 const res = await fetch('{{ route('admin.verifikasi.submit', $laporan['tiket']) }}', {
                     method: 'POST',
@@ -381,14 +398,14 @@
                         @endif
                     </a>
 
-                    <!-- Profil Admin SSC: Siti Rahmawati -->
+                    <!-- Profil Admin SSC -->
                     <a href="{{ route('admin.profil') }}" class="flex items-center gap-2.5 pl-1 group">
                         <div class="w-9 h-9 rounded-lg bg-[#FCE8E8] text-[#B01116] font-bold text-xs flex items-center justify-center shrink-0">
-                            SR
+                            {{ $authUser->initials ?? 'SR' }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">Siti Rahmawati</p>
-                            <p class="text-[11px] text-[#6B7280] leading-tight">Admin SSC</p>
+                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">{{ $authUser->name ?? 'Siti Rahmawati' }}</p>
+                            <p class="text-[11px] text-[#6B7280] leading-tight">{{ $authUser->role ?? 'Admin SSC' }}</p>
                         </div>
                     </a>
                 </div>

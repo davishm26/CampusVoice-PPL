@@ -301,14 +301,14 @@
                         @endif
                     </a>
 
-                    <!-- Profil Admin SSC: Siti Rahmawati -->
+                    <!-- Profil Admin SSC -->
                     <a href="{{ route('admin.profil') }}" class="flex items-center gap-2.5 pl-1 group">
                         <div class="w-9 h-9 rounded-lg bg-[#FCE8E8] text-[#B01116] font-bold text-xs flex items-center justify-center shrink-0">
-                            SR
+                            {{ $authUser->initials ?? 'SR' }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">Siti Rahmawati</p>
-                            <p class="text-[11px] text-[#6B7280] leading-tight">Admin SSC</p>
+                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">{{ $authUser->name ?? 'Siti Rahmawati' }}</p>
+                            <p class="text-[11px] text-[#6B7280] leading-tight">{{ $authUser->role ?? 'Admin SSC' }}</p>
                         </div>
                     </a>
                 </div>
@@ -474,6 +474,8 @@
                                     <option value="SSC">SSC</option>
                                     <option value="Akademik">Akademik</option>
                                     <option value="Kemahasiswaan">Kemahasiswaan</option>
+                                    <option value="Keuangan">Keuangan</option>
+                                    <option value="Lainnya">Lainnya</option>
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-[#6B7280]">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -487,10 +489,9 @@
                                     class="w-full h-10 appearance-none bg-none bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] pl-3 pr-8 text-[13px] font-medium text-[#252525] truncate focus:border-[#B01116] focus:ring-1 focus:ring-[#B01116] focus:outline-none transition cursor-pointer"
                                 >
                                     <option value="">Semua Unit</option>
-                                    <option value="Direktorat Logistik dan Aset">Direktorat Logistik dan Aset</option>
-                                    <option value="Direktorat Pusat Teknologi Informasi">Direktorat Pusat Teknologi Informasi</option>
-                                    <option value="Program Studi S1 Sistem Informasi">Program Studi S1 Sistem Informasi</option>
-                                    <option value="Belum Ditentukan">Belum Ditentukan</option>
+                                    @foreach ($unitOptions ?? [] as $u)
+                                        <option value="{{ $u }}">{{ $u }}</option>
+                                    @endforeach
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 text-[#6B7280]">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>

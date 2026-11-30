@@ -137,10 +137,10 @@
                                 >
                                     <option value="">Semua Kategori</option>
                                     <option value="Sarana dan prasarana kampus">Sarana &amp; Prasarana</option>
-                                    <option value="Layanan kemahasiswaan">Kemahasiswaan</option>
+                                    <option value="Kemahasiswaan">Kemahasiswaan</option>
                                     <option value="Akademik">Akademik</option>
-                                    <option value="Layanan SSC">Layanan SSC</option>
-                                    <option value="Administrasi & keuangan">Administrasi &amp; Keuangan</option>
+                                    <option value="Student Service Center">Layanan SSC</option>
+                                    <option value="Administrasi dan keuangan">Administrasi &amp; Keuangan</option>
                                     <option value="Lainnya">Lainnya</option>
                                 </select>
                                 <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#252525]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -273,13 +273,19 @@
                                             <td class="py-5 px-4 whitespace-nowrap">
                                                 <span
                                                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                                                    :class="row.status === 'Diproses'
-                                                        ? 'bg-[#F5F3FF] text-[#7C3AED]'
-                                                        : 'bg-[#ECFDF5] text-[#16A34A]'"
+                                                    :class="{
+                                                        'bg-[#F5F3FF] text-[#7C3AED]': row.status === 'Diproses',
+                                                        'bg-[#EFF6FF] text-[#2563EB]': row.status === 'Diteruskan',
+                                                        'bg-[#ECFDF5] text-[#16A34A]': row.status === 'Selesai'
+                                                    }"
                                                 >
                                                     <span
                                                         class="w-1.5 h-1.5 rounded-full"
-                                                        :class="row.status === 'Diproses' ? 'bg-[#7C3AED]' : 'bg-[#16A34A]'"
+                                                        :class="{
+                                                            'bg-[#7C3AED]': row.status === 'Diproses',
+                                                            'bg-[#2563EB]': row.status === 'Diteruskan',
+                                                            'bg-[#16A34A]': row.status === 'Selesai'
+                                                        }"
                                                     ></span>
                                                     <span x-text="row.status"></span>
                                                 </span>
@@ -374,9 +380,20 @@
                     <p class="text-xs text-[#6B7280]">Status Akhir</p>
                     <span
                         class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold mt-1"
-                        :class="selectedRow?.status === 'Diproses' ? 'bg-[#F5F3FF] text-[#7C3AED]' : 'bg-[#ECFDF5] text-[#16A34A]'"
+                        :class="{
+                            'bg-[#F5F3FF] text-[#7C3AED]': selectedRow?.status === 'Diproses',
+                            'bg-[#EFF6FF] text-[#2563EB]': selectedRow?.status === 'Diteruskan',
+                            'bg-[#ECFDF5] text-[#16A34A]': selectedRow?.status === 'Selesai'
+                        }"
                     >
-                        <span class="w-1.5 h-1.5 rounded-full" :class="selectedRow?.status === 'Diproses' ? 'bg-[#7C3AED]' : 'bg-[#16A34A]'"></span>
+                        <span
+                            class="w-1.5 h-1.5 rounded-full"
+                            :class="{
+                                'bg-[#7C3AED]': selectedRow?.status === 'Diproses',
+                                'bg-[#2563EB]': selectedRow?.status === 'Diteruskan',
+                                'bg-[#16A34A]': selectedRow?.status === 'Selesai'
+                            }"
+                        ></span>
                         <span x-text="selectedRow?.status"></span>
                     </span>
                 </div>
@@ -386,7 +403,15 @@
                 </div>
             </div>
 
-            <div class="pt-4 border-t border-[#E5E7EB] flex justify-end">
+            <div class="pt-4 border-t border-[#E5E7EB] flex items-center justify-end gap-2.5">
+                <template x-if="selectedRow?.url">
+                    <a
+                        :href="selectedRow.url"
+                        class="px-4 py-2 rounded-xl border border-[#E5E7EB] hover:bg-gray-50 text-[#252525] text-xs font-bold transition"
+                    >
+                        Buka Detail Penanganan
+                    </a>
+                </template>
                 <button
                     type="button"
                     @click="selectedRow = null"
@@ -427,7 +452,7 @@
                             || row.tiket.toLowerCase().includes(q)
                             || row.judul.toLowerCase().includes(q);
                         const okStatus = !this.status || row.status === this.status;
-                        const okKategori = !this.kategori || row.kategori === this.kategori;
+                        const okKategori = !this.kategori || row.kategori === this.kategori || row.kategori_key === this.kategori;
                         const okPrioritas = !this.prioritas || row.prioritas === this.prioritas;
                         const okDari = !this.tanggalDari || (row.tanggal_ymd && row.tanggal_ymd >= this.tanggalDari);
                         const okSampai = !this.tanggalSampai || (row.tanggal_ymd && row.tanggal_ymd <= this.tanggalSampai);
