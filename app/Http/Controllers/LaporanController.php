@@ -120,18 +120,18 @@ class LaporanController extends Controller
             'progres' => 10,
         ]);
 
-        // Simpan log status awal
+        // Simpan log status awal secara kronologis (Laporan Terkirim -> Menunggu Verifikasi)
         LaporanTracking::create([
             'laporan_id' => $laporan->id,
-            'status' => 'Menunggu Verifikasi',
-            'keterangan' => 'Admin SSC akan memeriksa kelengkapan informasi laporan dan menentukan unit penangan.',
+            'status' => 'Laporan Terkirim',
+            'keterangan' => 'Laporan berhasil didaftarkan ke sistem CampusVoice.',
             'waktu' => now(),
         ]);
 
         LaporanTracking::create([
             'laporan_id' => $laporan->id,
-            'status' => 'Laporan Terkirim',
-            'keterangan' => 'Laporan berhasil didaftarkan ke sistem CampusVoice.',
+            'status' => 'Menunggu Verifikasi',
+            'keterangan' => 'Admin SSC akan memeriksa kelengkapan informasi laporan dan menentukan unit penangan.',
             'waktu' => now(),
         ]);
 
@@ -155,13 +155,17 @@ class LaporanController extends Controller
             'desc' => "Laporan {$laporan->nomor_tiket} ({$laporan->judul}) menunggu verifikasi SSC.",
         ]);
 
-        // Catat ke log aktivitas
+        // Catat ke log aktivitas (sembunyikan identitas jika laporan anonim)
+        $logActor = $laporan->is_anonim
+            ? new User(['name' => 'Pelapor Anonim', 'role' => 'Mahasiswa'])
+            : $user;
+
         LogAktivitas::catat(
             aktivitas: "Pengajuan laporan baru: {$laporan->judul}",
             recordTerkait: $laporan->nomor_tiket,
             kategori: $kategoriLabel,
             status: 'Berhasil',
-            user: $user,
+            user: $logActor,
             ipAddress: $request->ip()
         );
 
@@ -226,18 +230,27 @@ class LaporanController extends Controller
     public function detail(Request $request, $tiket = null)
     {
         $tiket = $tiket ?: $request->route('tiket') ?: $request->query('tiket');
-        
+        $authUser = $this->getActiveUser();
+        $isMahasiswa = ($authUser->role ?? 'Mahasiswa') === 'Mahasiswa';
+
         $laporan = null;
         if ($tiket) {
             $laporan = Laporan::with(['tanggapans', 'trackings', 'user'])
                 ->where('nomor_tiket', $tiket)
                 ->first();
+
+            if ($laporan && $isMahasiswa && $authUser->id && $laporan->user_id !== $authUser->id) {
+                return redirect()->route('laporan.riwayat')
+                    ->with('error', 'Anda tidak memiliki akses untuk melihat laporan tersebut.');
+            }
         }
 
         if (!$laporan) {
-            $laporan = Laporan::with(['tanggapans', 'trackings', 'user'])
-                ->latest()
-                ->first();
+            $fallbackQuery = Laporan::with(['tanggapans', 'trackings', 'user'])->latest();
+            if ($isMahasiswa && $authUser->id) {
+                $fallbackQuery->where('user_id', $authUser->id);
+            }
+            $laporan = $fallbackQuery->first();
             $tiket = $laporan ? $laporan->nomor_tiket : null;
         }
 
@@ -245,7 +258,6 @@ class LaporanController extends Controller
             return redirect()->route('laporan.riwayat');
         }
 
-        $authUser = $this->getActiveUser();
         $unreadCount = AppNotification::where('user_id', $authUser->id)->where('is_read', false)->count();
 
         return view('laporan.detail', compact('laporan', 'tiket', 'authUser', 'unreadCount'));
@@ -257,6 +269,10 @@ class LaporanController extends Controller
     public function showBukti($tiket)
     {
         $laporan = Laporan::where('nomor_tiket', $tiket)->firstOrFail();
+
+        if (Auth::check() && Auth::user()->role === 'Mahasiswa' && $laporan->user_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses ke berkas bukti laporan ini.');
+        }
 
         if (!$laporan->berkas_bukti || !Storage::disk('public')->exists($laporan->berkas_bukti)) {
             abort(404, 'Berkas bukti tidak ditemukan.');
@@ -275,16 +291,60 @@ class LaporanController extends Controller
 
         $laporan = Laporan::where('nomor_tiket', $tiket)->firstOrFail();
         $authUser = $this->getActiveUser();
+        $senderRole = $authUser->role ?: 'Mahasiswa';
 
-        $tanggapan = LaporanTanggapan::create([
+        if (Auth::check() && $senderRole === 'Mahasiswa' && $laporan->user_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses untuk mengomentari laporan ini.');
+        }
+
+        LaporanTanggapan::create([
             'laporan_id' => $laporan->id,
             'user_id' => $authUser->id,
             'nama_pengirim' => $authUser->name,
-            'role_pengirim' => $authUser->role ?: 'Mahasiswa',
+            'role_pengirim' => $senderRole,
             'pesan' => $request->pesan,
         ]);
 
-        // Berikan notifikasi
+        $hasTargetUnit = $laporan->unit_penangan
+            && !in_array($laporan->unit_penangan, ['Belum Ditentukan', 'Belum ditentukan', '-'], true);
+
+        if ($senderRole === 'Admin SSC') {
+            if ($laporan->user_id) {
+                AppNotification::create([
+                    'user_id' => $laporan->user_id,
+                    'laporan_id' => $laporan->id,
+                    'tiket' => $laporan->nomor_tiket,
+                    'icon' => 'response',
+                    'title' => 'Tanggapan baru dari Admin SSC',
+                    'desc' => "Admin SSC memberikan tanggapan pada laporan {$laporan->nomor_tiket}.",
+                    'is_read' => false,
+                ]);
+            }
+
+            if ($hasTargetUnit) {
+                $this->notifyRole('Petugas Unit', [
+                    'laporan_id' => $laporan->id,
+                    'tiket' => $laporan->nomor_tiket,
+                    'icon' => 'response',
+                    'title' => 'Tanggapan baru dari Admin SSC',
+                    'desc' => "Admin SSC menambahkan tanggapan pada laporan {$laporan->nomor_tiket}.",
+                ], $laporan->unit_penangan);
+            }
+
+            LogAktivitas::catat(
+                aktivitas: "Admin SSC memberikan tanggapan pada laporan {$tiket}",
+                recordTerkait: $tiket,
+                kategori: 'Tanggapan',
+                status: 'Berhasil',
+                user: $authUser,
+                ipAddress: $request->ip()
+            );
+
+            return redirect()->route('admin.monitoring.detail', $tiket)
+                ->with('success', 'Tanggapan berhasil dikirim!');
+        }
+
+        // Notifikasi konfirmasi untuk mahasiswa pengirim
         AppNotification::create([
             'user_id' => $authUser->id,
             'laporan_id' => $laporan->id,
@@ -294,6 +354,39 @@ class LaporanController extends Controller
             'desc' => "Tanggapan baru telah ditambahkan pada laporan {$laporan->nomor_tiket}.",
             'is_read' => true,
         ]);
+
+        // Kirim notifikasi ke Admin SSC
+        $this->notifyRole('Admin SSC', [
+            'laporan_id' => $laporan->id,
+            'tiket' => $laporan->nomor_tiket,
+            'icon' => 'response',
+            'title' => 'Tanggapan baru dari pelapor',
+            'desc' => "Pelapor mengirim tanggapan baru pada laporan {$laporan->nomor_tiket}.",
+        ]);
+
+        // Kirim notifikasi ke Petugas Unit jika laporan sudah diteruskan ke unit
+        if ($hasTargetUnit) {
+            $this->notifyRole('Petugas Unit', [
+                'laporan_id' => $laporan->id,
+                'tiket' => $laporan->nomor_tiket,
+                'icon' => 'response',
+                'title' => 'Tanggapan baru dari pelapor',
+                'desc' => "Pelapor memberikan tanggapan pada laporan {$laporan->nomor_tiket}.",
+            ], $laporan->unit_penangan);
+        }
+
+        $logActor = $laporan->is_anonim
+            ? new User(['name' => 'Pelapor Anonim', 'role' => 'Mahasiswa'])
+            : $authUser;
+
+        LogAktivitas::catat(
+            aktivitas: "Memberikan tanggapan pada laporan {$tiket}",
+            recordTerkait: $tiket,
+            kategori: 'Tanggapan',
+            status: 'Berhasil',
+            user: $logActor,
+            ipAddress: $request->ip()
+        );
 
         return redirect()->route('laporan.detail', $tiket)
             ->with('success', 'Tanggapan berhasil dikirim!');
@@ -309,6 +402,15 @@ class LaporanController extends Controller
 
         $laporan = Laporan::where('nomor_tiket', $tiket)->firstOrFail();
         $authUser = $this->getActiveUser();
+
+        if (Auth::check() && ($authUser->role ?: 'Mahasiswa') === 'Mahasiswa' && $laporan->user_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses untuk membuka kembali laporan ini.');
+        }
+
+        if (!in_array($laporan->status, ['Selesai', 'Ditolak'], true)) {
+            return redirect()->route('laporan.detail', $tiket)
+                ->with('error', 'Pengajuan buka kembali hanya dapat dilakukan pada laporan yang telah Selesai atau Ditolak.');
+        }
 
         $laporan->update([
             'status' => 'Menunggu Verifikasi',
@@ -349,6 +451,19 @@ class LaporanController extends Controller
             'desc' => "Pelapor mengajukan buka kembali untuk tiket {$laporan->nomor_tiket}.",
         ]);
 
+        $logActor = $laporan->is_anonim
+            ? new User(['name' => 'Pelapor Anonim', 'role' => 'Mahasiswa'])
+            : $authUser;
+
+        LogAktivitas::catat(
+            aktivitas: "Mengajukan buka kembali laporan {$tiket}",
+            recordTerkait: $tiket,
+            kategori: 'Verifikasi',
+            status: 'Berhasil',
+            user: $logActor,
+            ipAddress: $request->ip()
+        );
+
         return redirect()->route('laporan.detail', $tiket)
             ->with('success', 'Pengajuan pembukaan kembali laporan berhasil diajukan ke Admin SSC.');
     }
@@ -362,6 +477,15 @@ class LaporanController extends Controller
 
         $laporan = Laporan::where('nomor_tiket', $tiket)->firstOrFail();
         $authUser = $this->getActiveUser();
+
+        if (Auth::check() && ($authUser->role ?: 'Mahasiswa') === 'Mahasiswa' && $laporan->user_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses untuk memberikan penilaian pada laporan ini.');
+        }
+
+        if ($laporan->status !== 'Selesai') {
+            return redirect()->route('laporan.detail', $tiket)
+                ->with('error', 'Penilaian layanan hanya dapat diberikan setelah laporan berstatus Selesai.');
+        }
 
         $laporan->update([
             'rating' => $request->rating,
@@ -377,6 +501,19 @@ class LaporanController extends Controller
             'desc' => "Terima kasih telah memberikan ulasan penilaian untuk {$laporan->nomor_tiket}.",
             'is_read' => true,
         ]);
+
+        $logActor = $laporan->is_anonim
+            ? new User(['name' => 'Pelapor Anonim', 'role' => 'Mahasiswa'])
+            : $authUser;
+
+        LogAktivitas::catat(
+            aktivitas: "Memberikan penilaian layanan ({$request->rating}/5) pada laporan {$tiket}",
+            recordTerkait: $tiket,
+            kategori: 'Progres',
+            status: 'Berhasil',
+            user: $logActor,
+            ipAddress: $request->ip()
+        );
 
         return redirect()->route('laporan.detail', $tiket)
             ->with('success', 'Terima kasih atas ulasan dan penilaian yang Anda berikan!');
@@ -416,12 +553,9 @@ class LaporanController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        // Fallback hanya jika unit ini sama sekali belum punya laporan (termasuk yang Selesai) pada DB demo/testing
-        $hasAnyUnitLaporan = Laporan::whereIn('status', ['Diteruskan', 'Diproses', 'Selesai'])
-            ->tap($unitFilter)
-            ->exists();
-
-        if ($dbLaporans->isEmpty() && !$hasAnyUnitLaporan) {
+        // Fallback hanya jika akun demo tidak memiliki unit_penangan_id maupun fakultas sama sekali
+        $hasAssignedUnit = !empty($authUser?->unit_penangan_id) || !empty($authUser?->fakultas);
+        if ($dbLaporans->isEmpty() && !$hasAssignedUnit) {
             $dbLaporans = Laporan::with('user')
                 ->whereIn('status', ['Diteruskan', 'Diproses'])
                 ->orderBy('created_at', 'desc')
@@ -526,11 +660,22 @@ class LaporanController extends Controller
                 'selesai_pada' => $dbLaporan->updated_at ? $dbLaporan->updated_at->wib()->isoFormat('D MMMM YYYY, HH.mm') . ' WIB' : '-',
                 'rating' => $dbLaporan->rating,
                 'ulasan' => $dbLaporan->ulasan,
+                'catatan_internal' => $dbLaporan->catatan_internal,
             ];
 
             $trackings = $dbLaporan->trackings;
 
             $riwayats = [];
+            if (!empty($dbLaporan->catatan_internal)) {
+                $riwayats[] = [
+                    'inisial' => 'SS',
+                    'nama' => 'Admin SSC',
+                    'role' => 'Admin SSC',
+                    'pesan' => $dbLaporan->catatan_internal,
+                    'waktu' => $dbLaporan->updated_at ? $dbLaporan->updated_at->wib()->diffForHumans() : 'Baru saja',
+                ];
+            }
+
             foreach ($dbLaporan->tanggapans as $t) {
                 $isPelaporAnonim = $dbLaporan->is_anonim && (
                     ($t->role_pengirim ?? '') === 'Mahasiswa'
@@ -654,7 +799,7 @@ class LaporanController extends Controller
             'progres' => 'required|integer|min:0|max:100',
             'catatan' => 'nullable|string|max:2000',
             'action_type' => 'nullable|string',
-            'bukti_penyelesaian' => 'nullable|file|max:5120',
+            'bukti_penyelesaian' => 'nullable|file|max:10240|mimes:jpg,jpeg,png,pdf',
         ]);
 
         $statusBaru = $actionType === 'kembalikan' ? 'Menunggu Verifikasi' : $request->input('status');
@@ -688,28 +833,39 @@ class LaporanController extends Controller
             if ($actionType === 'kembalikan') {
                 $updateData['unit_penangan'] = 'Belum Ditentukan';
                 $updateData['unit_penangan_id'] = null;
+                $updateData['catatan_internal'] = $catatan;
             }
 
             if ($request->hasFile('bukti_penyelesaian')) {
                 $file = $request->file('bukti_penyelesaian');
                 $path = $file->store('bukti-penyelesaian', 'public');
                 $bytes = $file->getSize();
-                $updateData['berkas_bukti'] = $path;
-                $updateData['berkas_nama'] = $file->getClientOriginalName();
-                $updateData['berkas_ukuran'] = $bytes >= 1048576
+                $sizeFormatted = $bytes >= 1048576
                     ? number_format($bytes / 1048576, 2) . ' MB'
                     : number_format(max(1, $bytes / 1024), 0) . ' KB';
+
+                // Jangan timpa berkas bukti awal milik mahasiswa jika sudah ada
+                if (empty($dbLaporan->berkas_bukti)) {
+                    $updateData['berkas_bukti'] = $path;
+                    $updateData['berkas_nama'] = $file->getClientOriginalName();
+                    $updateData['berkas_ukuran'] = $sizeFormatted;
+                } else {
+                    $catatan .= " [Bukti penyelesaian terlampir: {$file->getClientOriginalName()} ({$sizeFormatted})]";
+                }
             }
 
             $dbLaporan->update($updateData);
 
-            LaporanTanggapan::create([
-                'laporan_id' => $dbLaporan->id,
-                'user_id' => $authUser?->id,
-                'nama_pengirim' => $authUser->name ?? 'Petugas Unit',
-                'role_pengirim' => 'Petugas Unit',
-                'pesan' => $catatan,
-            ]);
+            // Jika bukan dikembalikan ke SSC, catat ke diskusi publik & kirim notifikasi ke mahasiswa
+            if ($actionType !== 'kembalikan') {
+                LaporanTanggapan::create([
+                    'laporan_id' => $dbLaporan->id,
+                    'user_id' => $authUser?->id,
+                    'nama_pengirim' => $authUser->name ?? 'Petugas Unit',
+                    'role_pengirim' => 'Petugas Unit',
+                    'pesan' => $catatan,
+                ]);
+            }
 
             LaporanTracking::create([
                 'laporan_id' => $dbLaporan->id,
@@ -727,12 +883,12 @@ class LaporanController extends Controller
                     ? 'Laporan dikembalikan ke SSC'
                     : ($statusBaru === 'Selesai' ? 'Laporan selesai ditangani unit' : 'Progres laporan diperbarui'),
                 'desc' => $actionType === 'kembalikan'
-                    ? "{$dbLaporan->nomor_tiket} dikembalikan oleh unit ke Admin SSC."
+                    ? "{$dbLaporan->nomor_tiket} dikembalikan oleh unit ke Admin SSC: {$catatan}"
                     : "Unit memperbarui {$dbLaporan->nomor_tiket} menjadi {$statusBaru} ({$progresBaru}%).",
             ]);
 
-            // Notifikasi untuk mahasiswa pelapor
-            if ($dbLaporan->user_id) {
+            // Notifikasi untuk mahasiswa pelapor (hanya untuk pembaruan progres / penyelesaian, bukan pengembalian internal ke SSC)
+            if ($dbLaporan->user_id && $actionType !== 'kembalikan') {
                 AppNotification::create([
                     'user_id' => $dbLaporan->user_id,
                     'laporan_id' => $dbLaporan->id,
@@ -1105,6 +1261,7 @@ class LaporanController extends Controller
 
             $dbLaporan->update([
                 'status' => 'Ditolak',
+                'progres' => 0,
             ]);
 
             LaporanTracking::create([
@@ -1117,6 +1274,7 @@ class LaporanController extends Controller
             if ($dbLaporan->user_id) {
                 AppNotification::create([
                     'user_id' => $dbLaporan->user_id,
+                    'laporan_id' => $dbLaporan->id,
                     'icon' => 'rejected',
                     'title' => 'Laporan ditolak',
                     'desc' => "{$tiket} ditolak oleh Admin SSC: {$alasan}",
@@ -1215,7 +1373,33 @@ class LaporanController extends Controller
             ->where('is_read', false)
             ->count();
 
-        return view('admin.monitoring', compact('authUser', 'rows', 'stats', 'unreadCount'));
+        $dbUnits = UnitPenangan::orderBy('nama_unit')->pluck('nama_unit')->all();
+        $defaultUnits = [
+            'Direktorat Logistik dan Aset',
+            'Direktorat Pusat Teknologi Informasi',
+            'Direktorat Akademik',
+            'Direktorat Keuangan',
+            'Direktorat Kemahasiswaan',
+            'Direktorat Sumber Daya Manusia',
+            'Direktorat Sekretariat & Perencanaan Strategis',
+            'SATPRAS (Sarana Prasarana)',
+            'Program Studi S1 Sistem Informasi',
+            'Program Studi S1 Teknologi Informasi',
+            'Program Studi S1 Teknik Informatika',
+            'Program Studi S1 Rekayasa Perangkat Lunak',
+            'Program Studi S1 Sains Data',
+            'Program Studi S1 Teknik Elektro',
+            'Program Studi S1 Teknik Industri',
+            'Program Studi S1 Teknik Komputer',
+            'Program Studi S1 Teknik Logistik',
+            'Program Studi S1 Bisnis Digital',
+            'Program Studi S1 Teknik Telekomunikasi',
+            'Belum Ditentukan',
+        ];
+        $laporanUnits = $allLaporans->map(fn ($l) => $l->unit_penangan ?: 'Belum Ditentukan')->unique()->all();
+        $unitOptions = collect($dbUnits)->merge($defaultUnits)->merge($laporanUnits)->unique()->values()->all();
+
+        return view('admin.monitoring', compact('authUser', 'rows', 'stats', 'unreadCount', 'unitOptions'));
     }
 
     /**
@@ -1362,7 +1546,8 @@ class LaporanController extends Controller
         }
 
         $allMatches = $query->orderBy('updated_at', 'desc')->get();
-        if ($allMatches->isEmpty()) {
+        $hasAssignedUnit = !empty($authUser?->unit_penangan_id) || !empty($authUser?->fakultas);
+        if ($allMatches->isEmpty() && !$hasAssignedUnit) {
             $allMatches = Laporan::whereIn('status', ['Diteruskan', 'Diproses', 'Selesai'])->orderBy('updated_at', 'desc')->get();
         }
 
@@ -1385,7 +1570,9 @@ class LaporanController extends Controller
                 'status' => $l->status,
                 'durasi' => $l->status === 'Selesai' ? "{$days} hari" : "{$days} hari berjalan",
                 'kategori' => $l->kategori_label ?? $l->kategori ?? 'Umum',
+                'kategori_key' => $l->kategori ?? '',
                 'prioritas' => $prioritasShort,
+                'url' => route('unit.laporan-ditugaskan.detail', $l->nomor_tiket),
             ];
         })->values()->all();
 
@@ -1403,11 +1590,13 @@ class LaporanController extends Controller
     {
         $query = User::where('role', $role);
         if ($unit) {
-            $query->where(function ($q) use ($unit) {
+            $unitModel = UnitPenangan::where('nama_unit', $unit)->first();
+            $query->where(function ($q) use ($unit, $unitModel) {
                 $q->where('fakultas', $unit)
                     ->orWhere('prodi', $unit)
+                    ->when($unitModel, fn ($q2) => $q2->orWhere('unit_penangan_id', $unitModel->id))
                     ->orWhere(function ($q2) {
-                        $q2->whereNull('fakultas')->whereNull('prodi');
+                        $q2->whereNull('fakultas')->whereNull('prodi')->whereNull('unit_penangan_id');
                     });
             });
         }

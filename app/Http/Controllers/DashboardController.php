@@ -169,10 +169,16 @@ class DashboardController extends Controller
         }
 
         $unitQuery = Laporan::whereIn('status', ['Diteruskan', 'Diproses', 'Selesai']);
-        if (!empty($authUser->unit)) {
+        if (!empty($authUser->unit_penangan_id) || !empty($authUser->unit)) {
             $unitQuery->where(function ($q) use ($authUser) {
-                $q->where('unit_penangan', $authUser->unit)
-                    ->orWhereNull('unit_penangan');
+                if (!empty($authUser->unit_penangan_id)) {
+                    $q->where('unit_penangan_id', $authUser->unit_penangan_id);
+                    if (!empty($authUser->unit)) {
+                        $q->orWhere('unit_penangan', $authUser->unit);
+                    }
+                } else {
+                    $q->where('unit_penangan', $authUser->unit);
+                }
             });
         }
 
@@ -274,6 +280,7 @@ class DashboardController extends Controller
                     'id' => 'log-' . $item->id,
                     'sort_time' => $item->created_at?->timestamp ?? 0,
                     'timestamp' => $item->formatted_waktu,
+                    'tanggal_ymd' => $item->created_at ? $item->created_at->wib()->format('Y-m-d') : '',
                     'pengguna' => $item->nama_pengguna,
                     'peran' => $item->peran,
                     'aktivitas' => $item->aktivitas,
@@ -286,12 +293,27 @@ class DashboardController extends Controller
             ->take(15)
             ->get()
             ->map(function ($t) {
+                $statusStr = $t->status ?? '';
+                if (in_array($statusStr, ['Diteruskan ke Unit', 'Ditolak'], true)) {
+                    $pengguna = 'Admin SSC';
+                    $peran = 'Admin SSC';
+                } elseif (in_array($statusStr, ['Diproses', 'Selesai', 'Dikembalikan ke Admin SSC'], true)) {
+                    $pengguna = ($t->laporan?->unit_penangan && $t->laporan->unit_penangan !== 'Belum Ditentukan')
+                        ? $t->laporan->unit_penangan
+                        : 'Petugas Unit';
+                    $peran = 'Petugas Unit';
+                } else {
+                    $pengguna = $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Mahasiswa');
+                    $peran = $t->laporan?->user?->role ?? 'Mahasiswa';
+                }
+
                 return [
                     'id' => 'trk-' . $t->id,
                     'sort_time' => $t->created_at?->timestamp ?? 0,
                     'timestamp' => $t->formatted_waktu,
-                    'pengguna' => $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Sistem'),
-                    'peran' => $t->laporan?->user?->role ?? 'Sistem',
+                    'tanggal_ymd' => $t->created_at ? $t->created_at->wib()->format('Y-m-d') : '',
+                    'pengguna' => $pengguna,
+                    'peran' => $peran,
                     'aktivitas' => $t->status ?? 'Aktivitas Laporan',
                     'record' => $t->laporan?->nomor_tiket ?? '—',
                 ];
@@ -337,6 +359,7 @@ class DashboardController extends Controller
                     'id' => 'log-' . $item->id,
                     'sort_time' => $item->created_at?->timestamp ?? 0,
                     'timestamp' => $item->formatted_waktu,
+                    'tanggal_ymd' => $item->created_at ? $item->created_at->wib()->format('Y-m-d') : '',
                     'pengguna' => $item->nama_pengguna,
                     'peran' => $item->peran,
                     'aktivitas' => $item->aktivitas,
@@ -352,12 +375,27 @@ class DashboardController extends Controller
             ->take(50)
             ->get()
             ->map(function ($t) use ($request) {
+                $statusStr = $t->status ?? '';
+                if (in_array($statusStr, ['Diteruskan ke Unit', 'Ditolak'], true)) {
+                    $pengguna = 'Admin SSC';
+                    $peran = 'Admin SSC';
+                } elseif (in_array($statusStr, ['Diproses', 'Selesai', 'Dikembalikan ke Admin SSC'], true)) {
+                    $pengguna = ($t->laporan?->unit_penangan && $t->laporan->unit_penangan !== 'Belum Ditentukan')
+                        ? $t->laporan->unit_penangan
+                        : 'Petugas Unit';
+                    $peran = 'Petugas Unit';
+                } else {
+                    $pengguna = $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Mahasiswa');
+                    $peran = $t->laporan?->user?->role ?? 'Mahasiswa';
+                }
+
                 return [
                     'id' => 'trk-' . $t->id,
                     'sort_time' => $t->created_at?->timestamp ?? 0,
                     'timestamp' => $t->formatted_waktu,
-                    'pengguna' => $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Sistem'),
-                    'peran' => $t->laporan?->user?->role ?? 'Sistem',
+                    'tanggal_ymd' => $t->created_at ? $t->created_at->wib()->format('Y-m-d') : '',
+                    'pengguna' => $pengguna,
+                    'peran' => $peran,
                     'aktivitas' => $t->status . ($t->keterangan ? ': ' . $t->keterangan : ''),
                     'kategori' => str_contains(strtolower($t->status ?? ''), 'terus') ? 'Penyaluran' : 'Progres',
                     'status' => 'Berhasil',

@@ -124,18 +124,11 @@
 
 
                         <!-- Menu 2: Buat Laporan (AKTIF) -->
-                        <a href="{{ route('laporan.create') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-[#FCE8E8] text-[#B01116] transition">
-                            <svg class="w-5 h-5 text-[#B01116]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-
-                        <!-- Menu 2: Buat Laporan (Aktif saat di form, netral saat sukses) -->
                         <a
-                            href="javascript:void(0)"
-                            @click="currentView = 'form'"
-                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition"
-                            :class="currentView === 'form' ? 'bg-[#FCE8E8] text-[#B01116]' : 'text-[#252525] hover:bg-gray-50 font-medium'"
+                            href="{{ route('laporan.create') }}"
+                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-[#FCE8E8] text-[#B01116] transition"
                         >
-                            <svg class="w-5 h-5" :class="currentView === 'form' ? 'text-[#B01116]' : 'text-[#6B7280]'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-
+                            <svg class="w-5 h-5 text-[#B01116]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                 <line x1="12" y1="5" x2="12" y2="19"/>
                                 <line x1="5" y1="12" x2="19" y2="12"/>
                             </svg>

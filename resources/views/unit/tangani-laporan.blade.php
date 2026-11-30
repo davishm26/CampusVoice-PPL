@@ -186,6 +186,13 @@
                                     </p>
                                 </div>
 
+                                @if (!empty($laporan['catatan_internal']))
+                                    <div class="mt-4 rounded-xl bg-amber-50/70 border border-amber-200/80 p-4">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">CATATAN PENYALURAN ADMIN SSC</p>
+                                        <p class="text-xs sm:text-sm text-[#252525] mt-1 leading-relaxed">{{ $laporan['catatan_internal'] }}</p>
+                                    </div>
+                                @endif
+
                                 <!-- Lampiran Bukti -->
                                 @php
                                     $berkasUrl = $laporan['berkas_url'] ?? null;
@@ -396,45 +403,6 @@
                                     </div>
                                 @endif
 
-                                <!-- Kartu Riwayat Status -->
-                                <div class="bg-[#FFFFFF] rounded-2xl p-6 shadow-xl border border-[#E5E7EB]">
-                                    <h3 class="text-base font-bold text-[#252525] mb-5">Riwayat Status</h3>
-
-                                    <div class="space-y-6 relative">
-                                        @forelse ($trackings ?? [] as $index => $track)
-                                            <div class="flex items-start gap-3.5 relative">
-                                                @if ($index === 0 && $laporan['status'] !== 'Selesai')
-                                                    <div class="w-6 h-6 rounded-full border-2 border-[#B01116] flex items-center justify-center bg-white shrink-0 mt-0.5 z-10">
-                                                        <span class="w-2 h-2 rounded-full bg-[#B01116]"></span>
-                                                    </div>
-                                                @else
-                                                    <div class="w-6 h-6 rounded-full bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0 mt-0.5 z-10">
-                                                        <svg class="w-3.5 h-3.5 text-[#16A34A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                                            <polyline points="20 6 9 17 4 12"/>
-                                                        </svg>
-                                                    </div>
-                                                @endif
-
-                                                @if (!$loop->last)
-                                                    <div class="absolute left-3 top-6 w-0.5 bg-[#E5E7EB] h-14 -translate-x-1/2"></div>
-                                                @endif
-
-                                                <div>
-                                                    <h4 class="text-sm font-bold text-[#252525]">{{ $track->status }}</h4>
-                                                    <p class="text-[11px] text-[#6B7280] mt-0.5">{{ $track->formatted_waktu }}</p>
-                                                    @if ($track->keterangan)
-                                                        <p class="text-xs text-[#6B7280] mt-1 leading-snug">
-                                                            {{ $track->keterangan }}
-                                                        </p>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        @empty
-                                            <p class="text-xs text-[#6B7280]">Belum ada riwayat status.</p>
-                                        @endforelse
-                                    </div>
-                                </div>
-
                                 @if (!empty($laporan['rating']))
                                     <div class="bg-[#FFFFFF] rounded-2xl p-6 shadow-xl border border-[#E5E7EB] space-y-3">
                                         <h3 class="text-sm font-bold text-[#252525]">Penilaian Layanan Pelapor</h3>
@@ -508,14 +476,14 @@
                                     <!-- Catatan Progres -->
                                     <div>
                                         <label for="catatan" class="block text-xs font-bold text-[#252525] mb-1.5">
-                                            Catatan Progres <span class="text-[#B01116]">*</span>
+                                            Catatan Progres / Alasan Pengembalian
                                         </label>
                                         <textarea
                                             id="catatan"
                                             name="catatan"
                                             rows="3"
                                             x-model="catatan"
-                                            placeholder="Jelaskan tindakan yang telah dilakukan..."
+                                            placeholder="Jelaskan tindakan penanganan atau alasan pengembalian ke Admin SSC..."
                                             class="w-full bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl py-2.5 px-3.5 text-sm text-[#252525] placeholder-[#9CA3AF] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition resize-none"
                                         ></textarea>
                                     </div>
@@ -532,11 +500,12 @@
                                                 </svg>
                                             </div>
                                             <p class="text-xs font-bold text-[#252525]" x-text="selectedFileName ? selectedFileName : 'Unggah Bukti Penyelesaian'"></p>
-                                            <p class="text-[11px] text-[#6B7280] mt-0.5">Wajib sebelum menandai selesai</p>
+                                            <p class="text-[11px] text-[#6B7280] mt-0.5">Opsional &bull; JPG, PNG, atau PDF (Maks. 10 MB)</p>
                                             <input
                                                 id="bukti_penyelesaian"
                                                 name="bukti_penyelesaian"
                                                 type="file"
+                                                accept=".jpg,.jpeg,.png,.pdf"
                                                 class="hidden"
                                                 @change="selectedFileName = $event.target.files[0] ? $event.target.files[0].name : ''"
                                             />
@@ -566,6 +535,45 @@
                                 </form>
                             </div>
                             @endif
+
+                            <!-- Kartu Riwayat Status -->
+                            <div class="bg-[#FFFFFF] rounded-2xl p-6 shadow-xl border border-[#E5E7EB]">
+                                <h3 class="text-base font-bold text-[#252525] mb-5">Riwayat Status</h3>
+
+                                <div class="space-y-6 relative">
+                                    @forelse ($trackings ?? [] as $index => $track)
+                                        <div class="flex items-start gap-3.5 relative">
+                                            @if ($index === 0 && $laporan['status'] !== 'Selesai')
+                                                <div class="w-6 h-6 rounded-full border-2 border-[#B01116] flex items-center justify-center bg-white shrink-0 mt-0.5 z-10">
+                                                    <span class="w-2 h-2 rounded-full bg-[#B01116]"></span>
+                                                </div>
+                                            @else
+                                                <div class="w-6 h-6 rounded-full bg-[#DCFCE7] text-[#16A34A] flex items-center justify-center shrink-0 mt-0.5 z-10">
+                                                    <svg class="w-3.5 h-3.5 text-[#16A34A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                                        <polyline points="20 6 9 17 4 12"/>
+                                                    </svg>
+                                                </div>
+                                            @endif
+
+                                            @if (!$loop->last)
+                                                <div class="absolute left-3 top-6 w-0.5 bg-[#E5E7EB] h-14 -translate-x-1/2"></div>
+                                            @endif
+
+                                            <div>
+                                                <h4 class="text-sm font-bold text-[#252525]">{{ $track->status }}</h4>
+                                                <p class="text-[11px] text-[#6B7280] mt-0.5">{{ $track->formatted_waktu }}</p>
+                                                @if ($track->keterangan)
+                                                    <p class="text-xs text-[#6B7280] mt-1 leading-snug">
+                                                        {{ $track->keterangan }}
+                                                    </p>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <p class="text-xs text-[#6B7280]">Belum ada riwayat status.</p>
+                                    @endforelse
+                                </div>
+                            </div>
                         </div>
 
                     </div>
