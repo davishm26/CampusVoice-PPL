@@ -48,6 +48,7 @@
         catatan: '',
         actionType: 'simpan',
         selectedFileName: '',
+        fileError: '',
         previewModalOpen: false,
         syncProgresWithStatus() {
             const p = Number(this.progres);
@@ -58,6 +59,9 @@
             } else if (this.status === 'Diproses' && (p < 40 || p >= 100)) {
                 this.progres = 60;
             }
+            if (this.status !== 'Selesai') {
+                this.fileError = '';
+            }
         },
         syncStatusWithProgres() {
             const p = Number(this.progres);
@@ -67,6 +71,9 @@
                 this.status = 'Diteruskan';
             } else {
                 this.status = 'Diproses';
+            }
+            if (this.status !== 'Selesai') {
+                this.fileError = '';
             }
         }
     }"
@@ -463,6 +470,7 @@
                                     action="{{ route('unit.laporan-ditugaskan.update', $laporan['tiket']) }}"
                                     enctype="multipart/form-data"
                                     class="mt-5 space-y-4"
+                                    @submit="if (actionType === 'simpan' && status === 'Selesai' && !selectedFileName) { $event.preventDefault(); fileError = 'Unggah bukti penyelesaian wajib dilampirkan saat status laporan Selesai.'; alert('Unggah bukti penyelesaian wajib diisi saat memilih status Selesai.'); return false; }"
                                 >
                                     @csrf
                                     <input type="hidden" name="action_type" x-model="actionType">
@@ -525,22 +533,29 @@
                                         <label
                                             for="bukti_penyelesaian"
                                             class="block border-2 border-dashed border-[#E5E7EB] hover:border-[#B01116]/60 hover:bg-[#FCE8E8]/20 rounded-xl p-5 text-center cursor-pointer transition"
+                                            :class="fileError ? 'border-[#B01116] bg-[#FEF2F2]/50' : ''"
                                         >
                                             <div class="flex justify-center text-[#B01116] mb-1.5">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                                                 </svg>
                                             </div>
-                                            <p class="text-xs font-bold text-[#252525]" x-text="selectedFileName ? selectedFileName : 'Unggah Bukti Penyelesaian'"></p>
+                                            <p class="text-xs font-bold text-[#252525]">
+                                                <span x-text="selectedFileName ? selectedFileName : 'Unggah Bukti Penyelesaian'"></span>
+                                                <span x-show="status === 'Selesai'" class="text-[#B01116]">*</span>
+                                            </p>
                                             <p class="text-[11px] text-[#6B7280] mt-0.5">Wajib sebelum menandai selesai</p>
                                             <input
                                                 id="bukti_penyelesaian"
                                                 name="bukti_penyelesaian"
                                                 type="file"
-                                                class="hidden"
-                                                @change="selectedFileName = $event.target.files[0] ? $event.target.files[0].name : ''"
+                                                x-ref="buktiInput"
+                                                :required="actionType === 'simpan' && status === 'Selesai'"
+                                                class="sr-only"
+                                                @change="selectedFileName = $event.target.files[0] ? $event.target.files[0].name : ''; fileError = ''"
                                             />
                                         </label>
+                                        <p x-show="fileError" x-cloak class="mt-1.5 text-xs font-semibold text-[#B01116]" x-text="fileError"></p>
                                     </div>
 
                                     <!-- Tombol Utama -->
