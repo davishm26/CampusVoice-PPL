@@ -48,6 +48,7 @@
         catatan: '',
         actionType: 'simpan',
         selectedFileName: '',
+        fileError: '',
         previewModalOpen: false,
         syncProgresWithStatus() {
             const p = Number(this.progres);
@@ -58,6 +59,9 @@
             } else if (this.status === 'Diproses' && (p < 40 || p >= 100)) {
                 this.progres = 60;
             }
+            if (this.status !== 'Selesai') {
+                this.fileError = '';
+            }
         },
         syncStatusWithProgres() {
             const p = Number(this.progres);
@@ -67,6 +71,9 @@
                 this.status = 'Diteruskan';
             } else {
                 this.status = 'Diproses';
+            }
+            if (this.status !== 'Selesai') {
+                this.fileError = '';
             }
         }
     }"
@@ -431,6 +438,7 @@
                                     action="{{ route('unit.laporan-ditugaskan.update', $laporan['tiket']) }}"
                                     enctype="multipart/form-data"
                                     class="mt-5 space-y-4"
+                                    @submit="if (actionType === 'simpan' && status === 'Selesai' && !selectedFileName) { $event.preventDefault(); fileError = 'Unggah bukti penyelesaian wajib dilampirkan saat status laporan Selesai.'; alert('Unggah bukti penyelesaian wajib diisi saat memilih status Selesai.'); return false; }"
                                 >
                                     @csrf
                                     <input type="hidden" name="action_type" x-model="actionType">
@@ -493,6 +501,7 @@
                                         <label
                                             for="bukti_penyelesaian"
                                             class="block border-2 border-dashed border-[#E5E7EB] hover:border-[#B01116]/60 hover:bg-[#FCE8E8]/20 rounded-xl p-5 text-center cursor-pointer transition"
+                                            :class="fileError ? 'border-[#B01116] bg-[#FEF2F2]/50' : ''"
                                         >
                                             <div class="flex justify-center text-[#B01116] mb-1.5">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -510,6 +519,7 @@
                                                 @change="selectedFileName = $event.target.files[0] ? $event.target.files[0].name : ''"
                                             />
                                         </label>
+                                        <p x-show="fileError" x-cloak class="mt-1.5 text-xs font-semibold text-[#B01116]" x-text="fileError"></p>
                                     </div>
 
                                     <!-- Tombol Utama -->
