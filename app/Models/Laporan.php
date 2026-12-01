@@ -22,6 +22,9 @@ class Laporan extends Model
         'berkas_bukti',
         'berkas_nama',
         'berkas_ukuran',
+        'bukti_penyelesaian',
+        'bukti_penyelesaian_nama',
+        'bukti_penyelesaian_ukuran',
         'is_anonim',
         'status',
         'prioritas',
@@ -125,6 +128,22 @@ class Laporan extends Model
         }
 
         return route('laporan.bukti', $this->nomor_tiket);
+    }
+
+    public function getBuktiPenyelesaianExtensionAttribute(): string
+    {
+        $source = $this->bukti_penyelesaian ?: $this->bukti_penyelesaian_nama ?: '';
+
+        return strtolower(pathinfo($source, PATHINFO_EXTENSION));
+    }
+
+    public function getBuktiPenyelesaianUrlAttribute(): ?string
+    {
+        if (!$this->bukti_penyelesaian) {
+            return null;
+        }
+
+        return route('laporan.bukti-penyelesaian', $this->nomor_tiket);
     }
 
     /**

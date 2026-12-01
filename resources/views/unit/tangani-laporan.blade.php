@@ -50,30 +50,12 @@
         selectedFileName: '',
         fileError: '',
         previewModalOpen: false,
-        syncProgresWithStatus() {
-            const p = Number(this.progres);
-            if (this.status === 'Selesai') {
-                this.progres = 100;
-            } else if (this.status === 'Diteruskan') {
-                this.progres = 35;
-            } else if (this.status === 'Diproses' && (p < 40 || p >= 100)) {
-                this.progres = 60;
-            }
-            if (this.status !== 'Selesai') {
-                this.fileError = '';
-            }
-        },
-        syncStatusWithProgres() {
-            const p = Number(this.progres);
-            if (p >= 100) {
-                this.status = 'Selesai';
-            } else if (p < 40) {
-                this.status = 'Diteruskan';
-            } else {
-                this.status = 'Diproses';
-            }
-            if (this.status !== 'Selesai') {
-                this.fileError = '';
+        previewPenyelesaianModalOpen: false,
+        simulasikanPenyelesaian() {
+            this.status = 'Selesai';
+            this.progres = 100;
+            if (!this.catatan.trim()) {
+                this.catatan = 'Perbaikan dan penanganan laporan telah selesai dilakukan dan diverifikasi oleh tim unit.';
             }
         }
     }"
@@ -259,6 +241,60 @@
                                         </div>
                                     @endif
                                 </div>
+
+                                <!-- Bukti Penyelesaian (dari Unit Penangan) -->
+                                @php
+                                    $penyelesaianUrl = $laporan['bukti_penyelesaian_url'] ?? null;
+                                    $penyelesaianExt = strtolower($laporan['bukti_penyelesaian_ext'] ?? ($penyelesaianUrl ? pathinfo(parse_url($penyelesaianUrl, PHP_URL_PATH), PATHINFO_EXTENSION) : ''));
+                                    $penyelesaianIsImage = in_array($penyelesaianExt, ['jpg', 'jpeg', 'png', 'gif', 'webp']);
+                                    $penyelesaianIsPdf = $penyelesaianExt === 'pdf';
+                                @endphp
+                                @if (!empty($penyelesaianUrl) || !empty($laporan['bukti_penyelesaian_nama']))
+                                    <div class="mt-4">
+                                        <h3 class="text-sm font-bold text-[#252525] mb-2">Bukti Penyelesaian</h3>
+                                        <div class="border border-[#E5E7EB] rounded-xl px-4 py-3 space-y-3">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <div class="flex items-center gap-3 min-w-0">
+                                                    @if ($penyelesaianUrl && $penyelesaianIsImage)
+                                                        <button type="button" @click="previewPenyelesaianModalOpen = true" class="w-11 h-11 rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F9FAFB] shrink-0 cursor-pointer hover:opacity-90 transition">
+                                                            <img src="{{ $penyelesaianUrl }}" alt="{{ $laporan['bukti_penyelesaian_nama'] ?: 'Bukti Penyelesaian' }}" class="w-full h-full object-cover" />
+                                                        </button>
+                                                    @else
+                                                        <div class="w-9 h-9 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] flex items-center justify-center text-[#4B5563] shrink-0">
+                                                            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                            </svg>
+                                                        </div>
+                                                    @endif
+                                                    <div class="min-w-0">
+                                                        <p class="text-sm font-bold text-[#252525] truncate">{{ $laporan['bukti_penyelesaian_nama'] ?: 'Bukti Penyelesaian' }}</p>
+                                                        @if (!empty($laporan['bukti_penyelesaian_meta']))
+                                                            <p class="text-[11px] text-[#6B7280]">{{ $laporan['bukti_penyelesaian_meta'] }}</p>
+                                                        @endif
+                                                    </div>
+                                                </div>
+
+                                                @if ($penyelesaianUrl)
+                                                    <button
+                                                        type="button"
+                                                        @click="previewPenyelesaianModalOpen = true"
+                                                        class="text-xs sm:text-sm font-bold text-[#B01116] hover:text-[#8C0D11] hover:underline shrink-0 cursor-pointer"
+                                                    >
+                                                        Lihat
+                                                    </button>
+                                                @else
+                                                    <span class="text-xs text-[#6B7280] italic shrink-0">Terlampir</span>
+                                                @endif
+                                            </div>
+
+                                            @if ($penyelesaianUrl && $penyelesaianIsImage)
+                                                <button type="button" @click="previewPenyelesaianModalOpen = true" class="block w-full rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F9FAFB] p-2 hover:border-[#B01116]/40 transition cursor-pointer">
+                                                    <img src="{{ $penyelesaianUrl }}" alt="{{ $laporan['bukti_penyelesaian_nama'] ?: 'Bukti Penyelesaian' }}" class="max-h-48 mx-auto rounded-md object-contain" />
+                                                </button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endif
                             </div>
 
                             <!-- KARTU 2: RIWAYAT DAN TANGGAPAN -->
@@ -641,6 +677,53 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Preview Bukti Penyelesaian -->
+    @if (!empty($penyelesaianUrl))
+        <div
+            x-show="previewPenyelesaianModalOpen"
+            x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+            @click.self="previewPenyelesaianModalOpen = false"
+            @keydown.escape.window="previewPenyelesaianModalOpen = false"
+        >
+            <div class="bg-[#FFFFFF] rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+                    <div class="min-w-0">
+                        <h4 class="text-sm font-bold text-[#252525]">Pratinjau Bukti Penyelesaian</h4>
+                        @if (!empty($laporan['bukti_penyelesaian_nama']))
+                            <p class="text-[11px] text-[#6B7280] truncate">{{ $laporan['bukti_penyelesaian_nama'] }}{{ !empty($laporan['bukti_penyelesaian_meta']) ? ' (' . $laporan['bukti_penyelesaian_meta'] . ')' : '' }}</p>
+                        @endif
+                    </div>
+                    <button type="button" @click="previewPenyelesaianModalOpen = false" class="p-1 rounded-lg text-[#6B7280] hover:text-[#252525] hover:bg-gray-100 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] p-4 text-center overflow-hidden">
+                    @if ($penyelesaianIsImage)
+                        <img src="{{ $penyelesaianUrl }}" alt="{{ $laporan['bukti_penyelesaian_nama'] ?: 'Bukti Penyelesaian' }}" class="max-h-[28rem] mx-auto rounded-lg object-contain" />
+                    @elseif ($penyelesaianIsPdf)
+                        <iframe src="{{ $penyelesaianUrl }}" class="w-full h-96 rounded-lg border border-[#E5E7EB]"></iframe>
+                    @else
+                        <p class="text-sm font-bold text-[#252525]">{{ $laporan['bukti_penyelesaian_nama'] ?: 'Bukti Penyelesaian' }}</p>
+                        <p class="text-xs text-[#6B7280] mt-1">Klik tombol di bawah untuk membuka berkas lampiran.</p>
+                    @endif
+                </div>
+                <div class="flex justify-end gap-2">
+                    <a href="{{ $penyelesaianUrl }}" target="_blank" class="px-4 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#252525] hover:bg-gray-50 transition">
+                        Buka di Tab Baru
+                    </a>
+                    <button
+                        type="button"
+                        @click="previewPenyelesaianModalOpen = false"
+                        class="px-4 py-2 rounded-xl bg-[#B01116] text-[#FFFFFF] text-xs font-bold hover:bg-[#8C0D11] transition cursor-pointer"
+                    >
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 </body>
 </html>
 
