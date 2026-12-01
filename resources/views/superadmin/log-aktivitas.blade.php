@@ -47,14 +47,41 @@
         searchLog: '',
         filterStatus: '',
         filterKategori: '',
+        filterTanggalDari: '',
+        filterTanggalSampai: '',
+        datePopoverOpen: false,
         currentPage: 1,
         perPage: 10,
         logs: @js($logs ?? []),
+        get dateLabel() {
+            if (this.filterTanggalDari && this.filterTanggalSampai) {
+                return `${this.filterTanggalDari} — ${this.filterTanggalSampai}`;
+            }
+            if (this.filterTanggalDari) {
+                return `Dari ${this.filterTanggalDari}`;
+            }
+            if (this.filterTanggalSampai) {
+                return `Sampai ${this.filterTanggalSampai}`;
+            }
+            return 'Semua Tanggal';
+        },
+        resetFilters() {
+            this.searchHeader = '';
+            this.searchLog = '';
+            this.filterStatus = '';
+            this.filterKategori = '';
+            this.filterTanggalDari = '';
+            this.filterTanggalSampai = '';
+            this.datePopoverOpen = false;
+            this.currentPage = 1;
+        },
         get filteredLogs() {
             const q = (this.searchLog || this.searchHeader).trim().toLowerCase();
             return this.logs.filter(item => {
                 if (this.filterStatus && item.status !== this.filterStatus) return false;
                 if (this.filterKategori && item.kategori !== this.filterKategori) return false;
+                if (this.filterTanggalDari && (!item.tanggal_ymd || item.tanggal_ymd < this.filterTanggalDari)) return false;
+                if (this.filterTanggalSampai && (!item.tanggal_ymd || item.tanggal_ymd > this.filterTanggalSampai)) return false;
                 if (q &&
                     !item.pengguna.toLowerCase().includes(q) &&
                     !item.aktivitas.toLowerCase().includes(q) &&
@@ -182,13 +209,25 @@
                             </svg>
                             <span>Log Aktivitas</span>
                         </a>
+
+                        <!-- Menu 6: Profil Saya -->
+                        <a
+                            href="{{ route('profil') }}"
+                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#252525] hover:bg-gray-100 hover:text-[#B01116] transition group"
+                        >
+                            <svg class="w-5 h-5 text-[#6B7280] group-hover:text-[#B01116] transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                            <span>Profil Saya</span>
+                        </a>
                     </nav>
                 </div>
 
-                <!-- Bagian Bawah: Profil Saya & Keluar -->
+                <!-- Bagian Bawah: Keluar -->
                 <div class="px-4 py-3 border-t border-[#E5E7EB] space-y-1">
                     <a
-                        href="#"
+                        href="{{ route('profil') }}"
                         class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#252525] hover:bg-gray-100 hover:text-[#B01116] transition group"
                     >
                         <svg class="w-5 h-5 text-[#6B7280] group-hover:text-[#B01116] transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -237,7 +276,7 @@
 
             <!-- HEADER ATAS (NAVBAR) -->
             <header class="bg-[#FFFFFF] border-b border-[#E5E7EB] px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
-                <!-- Hamburger Mobile & Search Bar Header -->
+                <!-- Hamburger Mobile -->
                 <div class="flex items-center gap-3">
                     <button
                         type="button"
@@ -249,20 +288,10 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-
-                    <!-- Search Bar Header -->
-                    <div class="relative w-64 sm:w-80 md:w-96">
-                        <input
-                            type="text"
-                            x-model="searchHeader"
-                            placeholder="Cari nomor tiket atau laporan..."
-                            class="w-full bg-[#FFFFFF] border border-[#E5E7EB] rounded-lg py-2 px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
-                        />
-                    </div>
                 </div>
 
                 <!-- Bagian Kanan: Lonceng Notifikasi & Profil Super Admin -->
-                <div class="flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-3 sm:gap-4 ml-auto">
                     <!-- Tombol Lonceng Notifikasi -->
                     <button
                         type="button"
@@ -277,16 +306,16 @@
                         </span>
                     </button>
 
-                    <!-- Profil Super Admin: Rizky Pratama -->
-                    <div class="flex items-center gap-2.5 pl-1">
+                    <!-- Profil Super Admin -->
+                    <a href="{{ route('profil') }}" class="flex items-center gap-2.5 pl-1 group">
                         <div class="w-9 h-9 rounded-lg bg-[#FCE8E8] text-[#B01116] font-bold text-xs flex items-center justify-center shrink-0">
-                            RP
+                            {{ $authUser->initials ?? 'RP' }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-[#252525] leading-tight">Rizky Pratama</p>
-                            <p class="text-[11px] text-[#6B7280] leading-tight">Super Admin</p>
+                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">{{ $authUser->name ?? 'Rizky Pratama' }}</p>
+                            <p class="text-[11px] text-[#6B7280] leading-tight">{{ $authUser->role ?? 'Super Admin' }}</p>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </header>
 
@@ -326,6 +355,7 @@
                             >
                                 <option value="">Semua Status</option>
                                 <option value="Berhasil">Berhasil</option>
+                                <option value="Ditolak">Ditolak</option>
                                 <option value="Gagal">Gagal</option>
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#6B7280]">
@@ -342,8 +372,13 @@
                                 class="w-full appearance-none bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] py-2.5 pl-4 pr-9 text-xs sm:text-sm font-medium text-[#252525] shadow-sm focus:border-[#B01116] focus:ring-1 focus:ring-[#B01116] focus:outline-none transition cursor-pointer"
                             >
                                 <option value="">Semua Kategori</option>
+                                <option value="Manajemen Akun">Manajemen Akun</option>
+                                <option value="Unit Penangan">Unit Penangan</option>
+                                <option value="Kategori & Penyaluran">Kategori &amp; Penyaluran</option>
+                                <option value="Verifikasi">Verifikasi</option>
                                 <option value="Penyaluran">Penyaluran</option>
                                 <option value="Progres">Progres</option>
+                                <option value="Tanggapan">Tanggapan</option>
                                 <option value="Sistem">Sistem</option>
                                 <option value="Autentikasi">Autentikasi</option>
                             </select>
@@ -355,9 +390,69 @@
                         </div>
 
                         <!-- 4. Range Tanggal -->
-                        <div class="bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] py-2.5 px-4 text-xs sm:text-sm font-medium text-[#252525] shadow-sm whitespace-nowrap shrink-0 flex items-center cursor-pointer hover:bg-gray-50 transition">
-                            <span>19 Sep — 19 Okt 2026</span>
+                        <div class="relative shrink-0" @click.outside="datePopoverOpen = false">
+                            <button
+                                type="button"
+                                @click="datePopoverOpen = !datePopoverOpen"
+                                class="bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] py-2.5 px-4 text-xs sm:text-sm font-medium text-[#252525] shadow-sm whitespace-nowrap flex items-center gap-2 cursor-pointer hover:bg-gray-50 transition"
+                            >
+                                <span x-text="dateLabel"></span>
+                                <svg class="w-4 h-4 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                            </button>
+
+                            <div
+                                x-show="datePopoverOpen"
+                                x-cloak
+                                x-transition
+                                class="absolute right-0 mt-2 w-72 bg-[#FFFFFF] rounded-2xl shadow-xl border border-[#E5E7EB] p-4 z-30 text-[#252525] space-y-3"
+                            >
+                                <div>
+                                    <label class="block text-[11px] font-bold text-[#6B7280] uppercase tracking-wider mb-1">Dari Tanggal</label>
+                                    <input
+                                        type="date"
+                                        x-model="filterTanggalDari"
+                                        class="w-full rounded-xl border border-[#E5E7EB] py-2 px-3 text-xs text-[#252525] focus:border-[#B01116] focus:ring-1 focus:ring-[#B01116]"
+                                    />
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-[#6B7280] uppercase tracking-wider mb-1">Sampai Tanggal</label>
+                                    <input
+                                        type="date"
+                                        x-model="filterTanggalSampai"
+                                        class="w-full rounded-xl border border-[#E5E7EB] py-2 px-3 text-xs text-[#252525] focus:border-[#B01116] focus:ring-1 focus:ring-[#B01116]"
+                                    />
+                                </div>
+                                <div class="flex items-center justify-between pt-1">
+                                    <button
+                                        type="button"
+                                        @click="filterTanggalDari = ''; filterTanggalSampai = ''; datePopoverOpen = false;"
+                                        class="text-xs font-semibold text-[#6B7280] hover:text-[#B01116] transition cursor-pointer"
+                                    >
+                                        Reset
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="datePopoverOpen = false"
+                                        class="px-3 py-1.5 rounded-lg bg-[#B01116] text-[#FFFFFF] text-xs font-semibold hover:bg-[#8D0D11] transition cursor-pointer"
+                                    >
+                                        Terapkan
+                                    </button>
+                                </div>
+                            </div>
                         </div>
+
+                        <button
+                            type="button"
+                            @click="resetFilters()"
+                            class="bg-[#FFFFFF] rounded-xl border border-[#E5E7EB] py-2.5 px-4 text-xs sm:text-sm font-bold text-[#B01116] shadow-sm whitespace-nowrap shrink-0 hover:bg-[#FCE8E8]/50 transition cursor-pointer"
+                        >
+                            Hapus Filter
+                        </button>
                     </div>
 
                     <!-- Tabel Log Aktivitas (Kartu Putih Besar #FFFFFF) -->
@@ -402,7 +497,8 @@
                                                     :class="{
                                                         'bg-[#EEF2FF] text-[#252525]': log.peran === 'Admin SSC',
                                                         'bg-[#F3F4F6] text-[#252525]': log.peran === 'Petugas Unit',
-                                                        'bg-[#EFF6FF] text-[#252525]': log.peran === 'Super Admin'
+                                                        'bg-[#EFF6FF] text-[#252525]': log.peran === 'Super Admin',
+                                                        'bg-[#ECFDF5] text-[#252525]': log.peran === 'Mahasiswa'
                                                     }"
                                                 >
                                                     <span
@@ -410,7 +506,8 @@
                                                         :class="{
                                                             'bg-[#6366F1]': log.peran === 'Admin SSC',
                                                             'bg-[#64748B]': log.peran === 'Petugas Unit',
-                                                            'bg-[#2563EB]': log.peran === 'Super Admin'
+                                                            'bg-[#2563EB]': log.peran === 'Super Admin',
+                                                            'bg-[#16A34A]': log.peran === 'Mahasiswa'
                                                         }"
                                                     ></span>
                                                     <span x-text="log.peran"></span>

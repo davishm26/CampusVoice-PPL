@@ -230,18 +230,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-
-                    <div class="relative w-48 sm:w-80 md:w-96">
-                        <input
-                            type="text"
-                            x-model="search"
-                            placeholder="Cari nomor tiket atau laporan..."
-                            class="w-full bg-[#FFFFFF] border border-[#E5E7EB] rounded-lg py-2 px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
-                        />
-                    </div>
                 </div>
 
-                <div class="flex items-center gap-4 sm:gap-5">
+                <div class="flex items-center gap-4 sm:gap-5 ml-auto">
                     <a href="{{ route('notifikasi') }}" class="relative w-9 h-9 rounded-full border border-[#E5E7EB] flex items-center justify-center text-[#6B7280] hover:text-[#252525] hover:bg-gray-50 transition">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
@@ -271,6 +262,15 @@
             <!-- ========================================================= -->
             <main class="flex-1 min-h-0 overflow-y-auto content-gradient-bg px-4 sm:px-8 lg:px-10 py-8">
                 <div class="max-w-7xl mx-auto space-y-6">
+
+                    @if (session('error'))
+                        <div class="rounded-xl bg-red-600/90 text-white p-4 shadow-lg backdrop-blur-xs flex items-center gap-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                            </svg>
+                            <span class="text-sm font-semibold">{{ session('error') }}</span>
+                        </div>
+                    @endif
 
                     <!-- Judul Halaman -->
                     <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

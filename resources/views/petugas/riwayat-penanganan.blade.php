@@ -58,7 +58,6 @@
             @include('unit.partials.header', [
                 'authUser' => $authUser ?? null,
                 'unreadCount' => $unreadCount ?? 0,
-                'searchModel' => 'search',
             ])
 
             <!-- ========================================================= -->
@@ -68,13 +67,30 @@
                 <div class="max-w-7xl mx-auto space-y-5">
 
                     <!-- Header Halaman (Atas) -->
-                    <div>
-                        <h1 class="text-2xl sm:text-[28px] font-bold text-[#FFFFFF] tracking-tight leading-tight">
-                            Riwayat Penanganan
-                        </h1>
-                        <p class="text-xs sm:text-sm text-[#FFFFFF]/85 mt-1 font-normal">
-                            Arsip laporan yang pernah ditangani oleh unit Anda.
-                        </p>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h1 class="text-2xl sm:text-[28px] font-bold text-[#FFFFFF] tracking-tight leading-tight">
+                                Riwayat Penanganan
+                            </h1>
+                            <p class="text-xs sm:text-sm text-[#FFFFFF]/85 mt-1 font-normal">
+                                Arsip laporan yang pernah ditangani oleh unit Anda.
+                            </p>
+                        </div>
+
+                        <div class="shrink-0">
+                            <button
+                                type="button"
+                                @click="downloadExcel()"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#991015]/75 hover:bg-[#8A0D12] border border-[#FFFFFF]/25 text-[#FFFFFF] text-xs sm:text-sm font-semibold shadow-sm backdrop-blur-xs transition cursor-pointer"
+                            >
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="7 10 12 15 17 10"/>
+                                    <line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                <span>Unduh Excel</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Baris Filter & Pencarian (5 Elemen Sejajar) -->
@@ -121,10 +137,10 @@
                                 >
                                     <option value="">Semua Kategori</option>
                                     <option value="Sarana dan prasarana kampus">Sarana &amp; Prasarana</option>
-                                    <option value="Layanan kemahasiswaan">Kemahasiswaan</option>
+                                    <option value="Kemahasiswaan">Kemahasiswaan</option>
                                     <option value="Akademik">Akademik</option>
-                                    <option value="Layanan SSC">Layanan SSC</option>
-                                    <option value="Administrasi & keuangan">Administrasi &amp; Keuangan</option>
+                                    <option value="Student Service Center">Layanan SSC</option>
+                                    <option value="Administrasi dan keuangan">Administrasi &amp; Keuangan</option>
                                     <option value="Lainnya">Lainnya</option>
                                 </select>
                                 <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#252525]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -257,13 +273,19 @@
                                             <td class="py-5 px-4 whitespace-nowrap">
                                                 <span
                                                     class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                                                    :class="row.status === 'Diproses'
-                                                        ? 'bg-[#F5F3FF] text-[#7C3AED]'
-                                                        : 'bg-[#ECFDF5] text-[#16A34A]'"
+                                                    :class="{
+                                                        'bg-[#F5F3FF] text-[#7C3AED]': row.status === 'Diproses',
+                                                        'bg-[#EFF6FF] text-[#2563EB]': row.status === 'Diteruskan',
+                                                        'bg-[#ECFDF5] text-[#16A34A]': row.status === 'Selesai'
+                                                    }"
                                                 >
                                                     <span
                                                         class="w-1.5 h-1.5 rounded-full"
-                                                        :class="row.status === 'Diproses' ? 'bg-[#7C3AED]' : 'bg-[#16A34A]'"
+                                                        :class="{
+                                                            'bg-[#7C3AED]': row.status === 'Diproses',
+                                                            'bg-[#2563EB]': row.status === 'Diteruskan',
+                                                            'bg-[#16A34A]': row.status === 'Selesai'
+                                                        }"
                                                     ></span>
                                                     <span x-text="row.status"></span>
                                                 </span>
@@ -358,9 +380,20 @@
                     <p class="text-xs text-[#6B7280]">Status Akhir</p>
                     <span
                         class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold mt-1"
-                        :class="selectedRow?.status === 'Diproses' ? 'bg-[#F5F3FF] text-[#7C3AED]' : 'bg-[#ECFDF5] text-[#16A34A]'"
+                        :class="{
+                            'bg-[#F5F3FF] text-[#7C3AED]': selectedRow?.status === 'Diproses',
+                            'bg-[#EFF6FF] text-[#2563EB]': selectedRow?.status === 'Diteruskan',
+                            'bg-[#ECFDF5] text-[#16A34A]': selectedRow?.status === 'Selesai'
+                        }"
                     >
-                        <span class="w-1.5 h-1.5 rounded-full" :class="selectedRow?.status === 'Diproses' ? 'bg-[#7C3AED]' : 'bg-[#16A34A]'"></span>
+                        <span
+                            class="w-1.5 h-1.5 rounded-full"
+                            :class="{
+                                'bg-[#7C3AED]': selectedRow?.status === 'Diproses',
+                                'bg-[#2563EB]': selectedRow?.status === 'Diteruskan',
+                                'bg-[#16A34A]': selectedRow?.status === 'Selesai'
+                            }"
+                        ></span>
                         <span x-text="selectedRow?.status"></span>
                     </span>
                 </div>
@@ -370,7 +403,15 @@
                 </div>
             </div>
 
-            <div class="pt-4 border-t border-[#E5E7EB] flex justify-end">
+            <div class="pt-4 border-t border-[#E5E7EB] flex items-center justify-end gap-2.5">
+                <template x-if="selectedRow?.url">
+                    <a
+                        :href="selectedRow.url"
+                        class="px-4 py-2 rounded-xl border border-[#E5E7EB] hover:bg-gray-50 text-[#252525] text-xs font-bold transition"
+                    >
+                        Buka Detail Penanganan
+                    </a>
+                </template>
                 <button
                     type="button"
                     @click="selectedRow = null"
@@ -411,7 +452,7 @@
                             || row.tiket.toLowerCase().includes(q)
                             || row.judul.toLowerCase().includes(q);
                         const okStatus = !this.status || row.status === this.status;
-                        const okKategori = !this.kategori || row.kategori === this.kategori;
+                        const okKategori = !this.kategori || row.kategori === this.kategori || row.kategori_key === this.kategori;
                         const okPrioritas = !this.prioritas || row.prioritas === this.prioritas;
                         const okDari = !this.tanggalDari || (row.tanggal_ymd && row.tanggal_ymd >= this.tanggalDari);
                         const okSampai = !this.tanggalSampai || (row.tanggal_ymd && row.tanggal_ymd <= this.tanggalSampai);
@@ -431,6 +472,58 @@
                     this.tanggalDari = '';
                     this.tanggalSampai = '';
                     this.datePopoverOpen = false;
+                },
+
+                downloadExcel() {
+                    const rowsHtml = this.filteredRows.map((row) => `
+                        <tr>
+                            <td>${row.tiket || ''}</td>
+                            <td>${(row.judul || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
+                            <td>${row.kategori || ''}</td>
+                            <td>${row.prioritas || ''}</td>
+                            <td>${row.diterima || ''}</td>
+                            <td>${row.selesai || ''}</td>
+                            <td>${row.status || ''}</td>
+                            <td>${row.durasi || ''}</td>
+                        </tr>
+                    `).join('');
+
+                    const html = `
+                        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+                        <head><meta charset="utf-8" /></head>
+                        <body>
+                            <table border="1">
+                                <thead>
+                                    <tr>
+                                        <th>NOMOR TIKET</th>
+                                        <th>JUDUL</th>
+                                        <th>KATEGORI</th>
+                                        <th>PRIORITAS</th>
+                                        <th>DITERIMA</th>
+                                        <th>SELESAI</th>
+                                        <th>STATUS AKHIR</th>
+                                        <th>DURASI</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rowsHtml}</tbody>
+                            </table>
+                        </body>
+                        </html>
+                    `;
+
+                    const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+                    this.triggerDownload(blob, 'riwayat-penanganan-unit.xls');
+                },
+
+                triggerDownload(blob, filename) {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.setAttribute('download', filename);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
                 }
             };
         }

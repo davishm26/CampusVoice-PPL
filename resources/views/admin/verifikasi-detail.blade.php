@@ -68,8 +68,8 @@
         check3: true,
         prioritas: '',
         catatanInternal: '',
-        jenisUnit: '',
-        unitPenangan: '',
+        jenisUnit: @js($laporan['rekomendasi_jenis_unit'] ?? ''),
+        unitPenangan: @js(($laporan['rekomendasi_unit'] ?? '') !== 'Belum ditentukan' ? ($laporan['rekomendasi_unit'] ?? '') : ''),
         unitOptions: @js($unitOptions ?? [
             'Prodi' => [
                 'Program Studi S1 Sistem Informasi',
@@ -130,6 +130,18 @@
         actionMessage: '',
         actionType: '',
         handleTeruskan() {
+            if (!this.check1 || !this.check2 || !this.check3) {
+                this.actionType = 'error';
+                this.actionMessage = 'Mohon lengkapi seluruh checklist verifikasi terlebih dahulu sebelum meneruskan laporan.';
+                return;
+            }
+            const targetUnit = this.unitPenangan || @js($laporan['rekomendasi_unit']);
+            if (!targetUnit) {
+                this.actionType = 'error';
+                this.actionMessage = 'Mohon pilih unit penangan tujuan terlebih dahulu.';
+                return;
+            }
+            this.actionMessage = '';
             this.showConfirmModal = true;
         },
         async confirmPenyaluran() {
@@ -166,6 +178,11 @@
             }
         },
         async handleTolak() {
+            if (!this.alasanTolak || !this.alasanTolak.trim()) {
+                this.actionType = 'error';
+                this.actionMessage = 'Mohon isi alasan penolakan laporan terlebih dahulu.';
+                return;
+            }
             try {
                 const res = await fetch('{{ route('admin.verifikasi.submit', $laporan['tiket']) }}', {
                     method: 'POST',
@@ -361,23 +378,10 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-
-                    <!-- Search Bar Header -->
-                    <div class="relative w-64 sm:w-80 md:w-96">
-                        <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B7280]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                        </svg>
-                        <input
-                            type="text"
-                            x-model="searchHeader"
-                            placeholder="Cari nomor tiket atau laporan..."
-                            class="w-full bg-[#FFFFFF] border border-[#E5E7EB] rounded-lg py-2 pl-10 pr-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
-                        />
-                    </div>
                 </div>
 
                 <!-- Bagian Kanan: Lonceng Notifikasi & Profil Admin SSC -->
-                <div class="flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-3 sm:gap-4 ml-auto">
                     <!-- Tombol Lonceng Notifikasi -->
                     <a
                         href="{{ route('admin.notifikasi') }}"
@@ -394,14 +398,14 @@
                         @endif
                     </a>
 
-                    <!-- Profil Admin SSC: Siti Rahmawati -->
+                    <!-- Profil Admin SSC -->
                     <a href="{{ route('admin.profil') }}" class="flex items-center gap-2.5 pl-1 group">
                         <div class="w-9 h-9 rounded-lg bg-[#FCE8E8] text-[#B01116] font-bold text-xs flex items-center justify-center shrink-0">
-                            SR
+                            {{ $authUser->initials ?? 'SR' }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">Siti Rahmawati</p>
-                            <p class="text-[11px] text-[#6B7280] leading-tight">Admin SSC</p>
+                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">{{ $authUser->name ?? 'Siti Rahmawati' }}</p>
+                            <p class="text-[11px] text-[#6B7280] leading-tight">{{ $authUser->role ?? 'Admin SSC' }}</p>
                         </div>
                     </a>
                 </div>

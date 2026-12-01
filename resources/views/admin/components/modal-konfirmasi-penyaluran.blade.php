@@ -71,7 +71,7 @@
             <div class="mt-2.5">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[11px] font-semibold text-[#B01116]">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]"></span>
-                    <span x-text="'Prioritas ' + (prioritas || 'Tinggi')"></span>
+                    <span x-text="'Prioritas ' + (prioritas || 'Sedang')"></span>
                 </span>
             </div>
         </div>

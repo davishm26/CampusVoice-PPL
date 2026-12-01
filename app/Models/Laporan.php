@@ -61,7 +61,9 @@ class Laporan extends Model
 
     public function trackings(): HasMany
     {
-        return $this->hasMany(LaporanTracking::class)->orderBy('created_at', 'desc');
+        return $this->hasMany(LaporanTracking::class)
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc');
     }
 
     public function getShortKategoriAttribute(): string

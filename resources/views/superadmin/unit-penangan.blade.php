@@ -149,6 +149,32 @@
                 alert('Terjadi kesalahan jaringan.');
             }
         },
+        async deleteManageUnit() {
+            if (!this.selectedUnit) return;
+            try {
+                const url = '{{ url('/super-admin/unit-penangan') }}/' + this.selectedUnit.id;
+                const res = await fetch(url, {
+                    method: 'DELETE',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                    }
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const targetId = this.selectedUnit.id;
+                    this.direktoratUnits = this.direktoratUnits.filter(u => u.id !== targetId);
+                    this.prodiUnits = this.prodiUnits.filter(u => u.id !== targetId);
+                    this.selectedUnit = null;
+                    this.showManageModal = false;
+                    this.notify(data.message || 'Unit penangan berhasil dihapus.');
+                } else {
+                    alert(data.message || 'Gagal menghapus unit.');
+                }
+            } catch (e) {
+                alert('Terjadi kesalahan jaringan.');
+            }
+        },
         notify(msg) {
             this.toastMessage = msg;
             setTimeout(() => { this.toastMessage = ''; }, 3000);
@@ -246,13 +272,25 @@
                             </svg>
                             <span>Log Aktivitas</span>
                         </a>
+
+                        <!-- Menu 6: Profil Saya -->
+                        <a
+                            href="{{ route('profil') }}"
+                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#252525] hover:bg-gray-100 hover:text-[#B01116] transition group"
+                        >
+                            <svg class="w-5 h-5 text-[#6B7280] group-hover:text-[#B01116] transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                            <span>Profil Saya</span>
+                        </a>
                     </nav>
                 </div>
 
-                <!-- Bagian Bawah: Profil Saya & Keluar -->
+                <!-- Bagian Bawah: Keluar -->
                 <div class="px-4 py-3 border-t border-[#E5E7EB] space-y-1">
                     <a
-                        href="#"
+                        href="{{ route('profil') }}"
                         class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#252525] hover:bg-gray-100 hover:text-[#B01116] transition group"
                     >
                         <svg class="w-5 h-5 text-[#6B7280] group-hover:text-[#B01116] transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -318,7 +356,7 @@
 
             <!-- HEADER ATAS (NAVBAR) -->
             <header class="bg-[#FFFFFF] border-b border-[#E5E7EB] px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
-                <!-- Hamburger Mobile & Search Bar Header -->
+                <!-- Hamburger Mobile -->
                 <div class="flex items-center gap-3">
                     <button
                         type="button"
@@ -331,21 +369,10 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-
-                    <!-- Search Bar Header -->
-                    <div class="relative w-52 sm:w-80 md:w-96">
-                        <input
-                            type="text"
-                            x-model="searchHeader"
-                            placeholder="Cari nomor tiket atau laporan.."
-                            aria-label="Cari nomor tiket atau laporan"
-                            class="w-full bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg py-2 px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:bg-[#FFFFFF] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
-                        />
-                    </div>
                 </div>
 
                 <!-- Bagian Kanan: Lonceng Notifikasi & Profil Super Admin -->
-                <div class="flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-3 sm:gap-4 ml-auto">
                     <!-- Tombol Lonceng Notifikasi -->
                     <button
                         type="button"
@@ -361,16 +388,16 @@
                         </span>
                     </button>
 
-                    <!-- Profil Super Admin: Rizky Pratama -->
-                    <div class="flex items-center gap-2.5 pl-1">
+                    <!-- Profil Super Admin -->
+                    <a href="{{ route('profil') }}" class="flex items-center gap-2.5 pl-1 group">
                         <div class="w-9 h-9 rounded-lg bg-[#FCE8E8] text-[#B01116] font-bold text-xs flex items-center justify-center shrink-0">
-                            RP
+                            {{ $authUser->initials ?? 'RP' }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-[#252525] leading-tight">Rizky Pratama</p>
-                            <p class="text-[11px] text-[#6B7280] leading-tight">Super Admin</p>
+                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">{{ $authUser->name ?? 'Rizky Pratama' }}</p>
+                            <p class="text-[11px] text-[#6B7280] leading-tight">{{ $authUser->role ?? 'Super Admin' }}</p>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </header>
 
@@ -690,21 +717,30 @@
                 </div>
             </div>
 
-            <div class="pt-4 border-t border-[#E5E7EB] flex items-center justify-end gap-2.5">
+            <div class="pt-4 border-t border-[#E5E7EB] flex items-center justify-between gap-2.5">
                 <button
                     type="button"
-                    @click="showManageModal = false"
-                    class="px-4 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#252525] hover:bg-gray-50 transition cursor-pointer"
+                    @click="deleteManageUnit()"
+                    class="px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-[#B01116] transition cursor-pointer"
                 >
-                    Batal
+                    Hapus Unit
                 </button>
-                <button
-                    type="button"
-                    @click="saveManageUnit()"
-                    class="px-4 py-2 rounded-xl bg-[#B01116] hover:bg-[#8A0D12] text-xs font-bold text-[#FFFFFF] transition cursor-pointer"
-                >
-                    Simpan Perubahan
-                </button>
+                <div class="flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        @click="showManageModal = false"
+                        class="px-4 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#252525] hover:bg-gray-50 transition cursor-pointer"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        @click="saveManageUnit()"
+                        class="px-4 py-2 rounded-xl bg-[#B01116] hover:bg-[#8A0D12] text-xs font-bold text-[#FFFFFF] transition cursor-pointer"
+                    >
+                        Simpan Perubahan
+                    </button>
+                </div>
             </div>
         </div>
     </div>

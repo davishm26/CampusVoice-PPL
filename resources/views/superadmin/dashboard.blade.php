@@ -139,13 +139,25 @@
                             </svg>
                             <span>Log Aktivitas</span>
                         </a>
+
+                        <!-- Menu 6: Profil Saya -->
+                        <a
+                            href="{{ route('profil') }}"
+                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#252525] hover:bg-gray-100 hover:text-[#B01116] transition group"
+                        >
+                            <svg class="w-5 h-5 text-[#252525] group-hover:text-[#B01116] transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                            <span>Profil Saya</span>
+                        </a>
                     </nav>
                 </div>
 
-                <!-- Bagian Bawah: Profil Saya & Keluar -->
+                <!-- Bagian Bawah: Keluar -->
                 <div class="px-4 py-3 border-t border-[#E5E7EB] space-y-1">
                     <a
-                        href="#"
+                        href="{{ route('profil') }}"
                         class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#252525] hover:bg-gray-100 hover:text-[#B01116] transition group"
                     >
                         <svg class="w-5 h-5 text-[#252525] group-hover:text-[#B01116] transition shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -259,16 +271,16 @@
                         </span>
                     </button>
 
-                    <!-- Profil Super Admin: Rizky Pratama -->
-                    <div class="flex items-center gap-2.5">
+                    <!-- Profil Super Admin -->
+                    <a href="{{ route('profil') }}" class="flex items-center gap-2.5 group">
                         <div class="w-9 h-9 rounded-lg bg-[#FCE8E8] text-[#B01116] font-bold text-xs flex items-center justify-center shrink-0">
-                            RP
+                            {{ $authUser->initials ?? 'RP' }}
                         </div>
                         <div class="hidden sm:block text-left">
-                            <p class="text-xs font-bold text-[#252525] leading-tight">Rizky Pratama</p>
-                            <p class="text-[11px] text-[#6B7280] leading-tight">Super Admin</p>
+                            <p class="text-xs font-bold text-[#252525] leading-tight group-hover:text-[#B01116] transition">{{ $authUser->name ?? 'Rizky Pratama' }}</p>
+                            <p class="text-[11px] text-[#6B7280] leading-tight">{{ $authUser->role ?? 'Super Admin' }}</p>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </header>
 
@@ -375,7 +387,7 @@
                     <section aria-label="Shortcut Navigasi Cepat" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                         <!-- Shortcut 1: Manajemen Akun -->
                         <a
-                            href="#"
+                            href="{{ route('superadmin.akun') }}"
                             class="group bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:border-[#B01116]/40 hover:shadow-md transition flex items-center justify-between gap-3"
                         >
                             <div class="flex items-start gap-3.5 min-w-0">
@@ -430,7 +442,7 @@
 
                         <!-- Shortcut 3: Aturan Penyaluran -->
                         <a
-                            href="#"
+                            href="{{ route('superadmin.kategori') }}"
                             class="group bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-5 shadow-sm hover:border-[#B01116]/40 hover:shadow-md transition flex items-center justify-between gap-3"
                         >
                             <div class="flex items-start gap-3.5 min-w-0">
@@ -542,7 +554,8 @@
                                                     :class="{
                                                         'bg-[#EEF2FF] text-[#252525]': item.peran === 'Admin SSC',
                                                         'bg-[#F3F4F6] text-[#252525]': item.peran === 'Petugas Unit',
-                                                        'bg-[#EFF6FF] text-[#252525]': item.peran === 'Super Admin'
+                                                        'bg-[#EFF6FF] text-[#252525]': item.peran === 'Super Admin',
+                                                        'bg-[#ECFDF5] text-[#252525]': item.peran === 'Mahasiswa'
                                                     }"
                                                 >
                                                     <span
@@ -550,7 +563,8 @@
                                                         :class="{
                                                             'bg-[#6366F1]': item.peran === 'Admin SSC',
                                                             'bg-[#64748B]': item.peran === 'Petugas Unit',
-                                                            'bg-[#2563EB]': item.peran === 'Super Admin'
+                                                            'bg-[#2563EB]': item.peran === 'Super Admin',
+                                                            'bg-[#16A34A]': item.peran === 'Mahasiswa'
                                                         }"
                                                     ></span>
                                                     <span x-text="item.peran"></span>

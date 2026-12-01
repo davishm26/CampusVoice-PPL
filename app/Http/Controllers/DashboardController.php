@@ -169,10 +169,16 @@ class DashboardController extends Controller
         }
 
         $unitQuery = Laporan::whereIn('status', ['Diteruskan', 'Diproses', 'Selesai']);
-        if (!empty($authUser->unit)) {
+        if (!empty($authUser->unit_penangan_id) || !empty($authUser->unit)) {
             $unitQuery->where(function ($q) use ($authUser) {
-                $q->where('unit_penangan', $authUser->unit)
-                  ->orWhereNull('unit_penangan');
+                if (!empty($authUser->unit_penangan_id)) {
+                    $q->where('unit_penangan_id', $authUser->unit_penangan_id);
+                    if (!empty($authUser->unit)) {
+                        $q->orWhere('unit_penangan', $authUser->unit);
+                    }
+                } else {
+                    $q->where('unit_penangan', $authUser->unit);
+                }
             });
         }
 
@@ -217,7 +223,7 @@ class DashboardController extends Controller
                 'status' => $lap->status,
                 'statusDot' => $statusDot,
                 'statusClass' => $statusClass,
-                'progres' => (int) ($lap->progres ?? 0),
+                'progres' => $lap->display_progres,
                 'url' => route('unit.laporan-ditugaskan.detail', $lap->nomor_tiket),
             ];
         })->values()->all();
@@ -262,23 +268,62 @@ class DashboardController extends Controller
         $totalPetugasUnit = User::where('role', 'Petugas Unit')->count();
         $totalSuperAdmin = User::where('role', 'Super Admin')->count();
         $totalLaporan = Laporan::count();
-        $totalUnitPenangan = User::where('role', 'Petugas Unit')->whereNotNull('fakultas')->distinct('fakultas')->count('fakultas');
+        $totalUnitPenangan = \App\Models\UnitPenangan::count()
+            ?: User::where('role', 'Petugas Unit')->whereNotNull('fakultas')->distinct('fakultas')->count('fakultas');
         $totalKategori = \App\Models\KategoriPenyaluran::count();
 
-        $activities = \App\Models\LaporanTracking::with('laporan.user')
+        $auditLogs = \App\Models\LogAktivitas::orderBy('created_at', 'desc')
+            ->take(15)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'id' => 'log-' . $item->id,
+                    'sort_time' => $item->created_at?->timestamp ?? 0,
+                    'timestamp' => $item->formatted_waktu,
+                    'tanggal_ymd' => $item->created_at ? $item->created_at->wib()->format('Y-m-d') : '',
+                    'pengguna' => $item->nama_pengguna,
+                    'peran' => $item->peran,
+                    'aktivitas' => $item->aktivitas,
+                    'record' => $item->record_terkait ?: '—',
+                ];
+            });
+
+        $trackingLogs = \App\Models\LaporanTracking::with('laporan.user')
             ->orderBy('created_at', 'desc')
             ->take(15)
             ->get()
-            ->map(function ($t) use ($request) {
+            ->map(function ($t) {
+                $statusStr = $t->status ?? '';
+                if (in_array($statusStr, ['Diteruskan ke Unit', 'Ditolak'], true)) {
+                    $pengguna = 'Admin SSC';
+                    $peran = 'Admin SSC';
+                } elseif (in_array($statusStr, ['Diproses', 'Selesai', 'Dikembalikan ke Admin SSC'], true)) {
+                    $pengguna = ($t->laporan?->unit_penangan && $t->laporan->unit_penangan !== 'Belum Ditentukan')
+                        ? $t->laporan->unit_penangan
+                        : 'Petugas Unit';
+                    $peran = 'Petugas Unit';
+                } else {
+                    $pengguna = $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Mahasiswa');
+                    $peran = $t->laporan?->user?->role ?? 'Mahasiswa';
+                }
+
                 return [
-                    'id' => $t->id,
+                    'id' => 'trk-' . $t->id,
+                    'sort_time' => $t->created_at?->timestamp ?? 0,
                     'timestamp' => $t->formatted_waktu,
-                    'pengguna' => $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Sistem'),
-                    'peran' => $t->laporan?->user?->role ?? 'Sistem',
+                    'tanggal_ymd' => $t->created_at ? $t->created_at->wib()->format('Y-m-d') : '',
+                    'pengguna' => $pengguna,
+                    'peran' => $peran,
                     'aktivitas' => $t->status ?? 'Aktivitas Laporan',
                     'record' => $t->laporan?->nomor_tiket ?? '—',
                 ];
-            })->values()->all();
+            });
+
+        $activities = $auditLogs->concat($trackingLogs)
+            ->sortByDesc('sort_time')
+            ->take(15)
+            ->values()
+            ->all();
 
         return view('superadmin.dashboard', compact(
             'authUser',
@@ -306,48 +351,64 @@ class DashboardController extends Controller
             ]);
         }
 
-        // Jika log_aktivitas masih kosong, isi jejak audit awal agar sesuai dengan aktivitas sistem
-        if (\App\Models\LogAktivitas::count() === 0) {
-            $sampleLogs = [
-                ['waktu' => now()->subMinutes(12), 'user' => 'Siti Rahmawati', 'role' => 'Admin SSC', 'aktivitas' => 'Penyaluran laporan', 'kategori' => 'Penyaluran', 'record' => 'CV-2026-00132', 'ip' => '10.20.14.8'],
-                ['waktu' => now()->subMinutes(23), 'user' => 'Budi Santoso', 'role' => 'Petugas Unit', 'aktivitas' => 'Pembaruan progres', 'kategori' => 'Progres', 'record' => 'CV-2026-00124', 'ip' => '10.20.8.21'],
-                ['waktu' => now()->subHours(1)->subMinutes(35), 'user' => 'Rizky Pratama', 'role' => 'Super Admin', 'aktivitas' => 'Perubahan kategori', 'kategori' => 'Kategori & Penyaluran', 'record' => 'Fasilitas dan Sarana', 'ip' => '10.20.2.4'],
-                ['waktu' => now()->subHours(2)->subMinutes(5), 'user' => 'Maya Prameswari', 'role' => 'Petugas Unit', 'aktivitas' => 'User login', 'kategori' => 'Autentikasi', 'record' => '—', 'ip' => '10.20.9.7'],
-                ['waktu' => now()->subHours(3), 'user' => 'Ahmad Fauzi', 'role' => 'Mahasiswa', 'aktivitas' => 'Pengajuan laporan baru', 'kategori' => 'Pengaduan', 'record' => 'CV-2026-00135', 'ip' => '10.20.12.15'],
-                ['waktu' => now()->subHours(4), 'user' => 'Rizky Pratama', 'role' => 'Super Admin', 'aktivitas' => 'Sinkronisasi Unit Penangan', 'kategori' => 'Unit Penangan', 'record' => '24 Unit', 'ip' => '10.20.2.4'],
-            ];
-
-            foreach ($sampleLogs as $sl) {
-                \App\Models\LogAktivitas::create([
-                    'nama_pengguna' => $sl['user'],
-                    'peran' => $sl['role'],
-                    'aktivitas' => $sl['aktivitas'],
-                    'kategori' => $sl['kategori'],
-                    'status' => 'Berhasil',
-                    'record_terkait' => $sl['record'],
-                    'ip_address' => $sl['ip'],
-                    'created_at' => $sl['waktu'],
-                    'updated_at' => $sl['waktu'],
-                ]);
-            }
-        }
-
-        $logs = \App\Models\LogAktivitas::orderBy('created_at', 'desc')
+        $auditLogs = \App\Models\LogAktivitas::orderBy('created_at', 'desc')
             ->take(100)
             ->get()
-            ->map(function ($t) use ($request) {
+            ->map(function ($item) {
                 return [
-                    'id' => $t->id,
+                    'id' => 'log-' . $item->id,
+                    'sort_time' => $item->created_at?->timestamp ?? 0,
+                    'timestamp' => $item->formatted_waktu,
+                    'tanggal_ymd' => $item->created_at ? $item->created_at->wib()->format('Y-m-d') : '',
+                    'pengguna' => $item->nama_pengguna,
+                    'peran' => $item->peran,
+                    'aktivitas' => $item->aktivitas,
+                    'kategori' => $item->kategori ?: 'Sistem',
+                    'status' => $item->status ?: 'Berhasil',
+                    'record' => $item->record_terkait ?: '—',
+                    'ip' => $item->ip_address ?: '-',
+                ];
+            });
+
+        $trackingLogs = \App\Models\LaporanTracking::with('laporan.user')
+            ->orderBy('created_at', 'desc')
+            ->take(50)
+            ->get()
+            ->map(function ($t) use ($request) {
+                $statusStr = $t->status ?? '';
+                if (in_array($statusStr, ['Diteruskan ke Unit', 'Ditolak'], true)) {
+                    $pengguna = 'Admin SSC';
+                    $peran = 'Admin SSC';
+                } elseif (in_array($statusStr, ['Diproses', 'Selesai', 'Dikembalikan ke Admin SSC'], true)) {
+                    $pengguna = ($t->laporan?->unit_penangan && $t->laporan->unit_penangan !== 'Belum Ditentukan')
+                        ? $t->laporan->unit_penangan
+                        : 'Petugas Unit';
+                    $peran = 'Petugas Unit';
+                } else {
+                    $pengguna = $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Mahasiswa');
+                    $peran = $t->laporan?->user?->role ?? 'Mahasiswa';
+                }
+
+                return [
+                    'id' => 'trk-' . $t->id,
+                    'sort_time' => $t->created_at?->timestamp ?? 0,
                     'timestamp' => $t->formatted_waktu,
-                    'pengguna' => $t->laporan?->is_anonim ? 'Pelapor Anonim' : ($t->laporan?->user?->name ?? 'Sistem'),
-                    'peran' => $t->laporan?->user?->role ?? 'Sistem',
+                    'tanggal_ymd' => $t->created_at ? $t->created_at->wib()->format('Y-m-d') : '',
+                    'pengguna' => $pengguna,
+                    'peran' => $peran,
                     'aktivitas' => $t->status . ($t->keterangan ? ': ' . $t->keterangan : ''),
                     'kategori' => str_contains(strtolower($t->status ?? ''), 'terus') ? 'Penyaluran' : 'Progres',
                     'status' => 'Berhasil',
                     'record' => $t->laporan?->nomor_tiket ?? '—',
                     'ip' => $request->ip() ?? '-',
                 ];
-            })->values()->all();
+            });
+
+        $logs = $auditLogs->concat($trackingLogs)
+            ->sortByDesc('sort_time')
+            ->take(100)
+            ->values()
+            ->all();
 
         return view('superadmin.log-aktivitas', compact('authUser', 'logs'));
     }
@@ -363,44 +424,79 @@ class DashboardController extends Controller
             ]);
         }
 
-        $direktoratUnits = User::where('role', 'Petugas Unit')
-            ->whereNotNull('fakultas')
-            ->where('fakultas', 'not like', 'Program Studi%')
-            ->get()
-            ->groupBy('fakultas')
-            ->values()
-            ->map(function ($group, $idx) {
-                $unitName = $group->first()->fakultas;
-                return [
-                    'id' => $unit->id,
-                    'nama' => $unit->nama_unit,
-                    'tipe' => 'Direktorat',
-                    'jumlahLabel' => $label,
-                    'status' => $unit->status ?: 'Aktif',
-                ];
-            })->all();
+        if (\App\Models\UnitPenangan::count() > 0) {
+            $direktoratUnits = \App\Models\UnitPenangan::where('tipe', 'Direktorat')
+                ->orderBy('id')
+                ->get()
+                ->map(function ($unit) {
+                    $count = User::where('role', 'Petugas Unit')
+                        ->where(function ($q) use ($unit) {
+                            $q->where('unit_penangan_id', $unit->id)
+                                ->orWhere('fakultas', $unit->nama_unit);
+                        })->count();
 
-        $prodiUnits = \App\Models\UnitPenangan::where('tipe', 'Program Studi')
-            ->orderBy('id')
-            ->get()
-            ->map(function ($unit, $idx) {
-                $cleanProdiName = preg_replace('/^Program Studi (S1 )?/i', '', $unit->nama_unit);
-                $count = User::where('role', 'Mahasiswa')
-                    ->where(function ($q) use ($unit, $cleanProdiName) {
-                        $q->where('prodi', $unit->nama_unit)
-                          ->orWhere('prodi', 'like', "%{$cleanProdiName}%");
-                    })->count();
-                $baseCounts = [35, 28, 42, 30, 25, 22, 29, 20, 18, 33, 24];
-                $defaultLabel = ($baseCounts[$idx % count($baseCounts)]) . ' mahasiswa';
-                $label = $count > 0 ? "{$count} mahasiswa" : $defaultLabel;
-                return [
-                    'id' => $unit->id,
-                    'nama' => $unit->nama_unit,
-                    'tipe' => 'Program Studi',
-                    'jumlahLabel' => $label,
-                    'status' => $unit->status ?: 'Aktif',
-                ];
-            })->all();
+                    return [
+                        'id' => $unit->id,
+                        'nama' => $unit->nama_unit,
+                        'tipe' => 'Direktorat',
+                        'jumlahLabel' => ($count ?: 1) . ' petugas',
+                        'status' => $unit->status ?: 'Aktif',
+                    ];
+                })->all();
+
+            $prodiUnits = \App\Models\UnitPenangan::where('tipe', 'Program Studi')
+                ->orderBy('id')
+                ->get()
+                ->map(function ($unit) {
+                    $cleanProdiName = preg_replace('/^Program Studi\s+/i', '', $unit->nama_unit);
+                    $count = User::where('role', 'Mahasiswa')
+                        ->where(function ($q) use ($unit, $cleanProdiName) {
+                            $q->where('prodi', $unit->nama_unit)
+                                ->orWhere('prodi', $cleanProdiName);
+                        })->count();
+
+                    return [
+                        'id' => $unit->id,
+                        'nama' => $unit->nama_unit,
+                        'tipe' => 'Program Studi',
+                        'jumlahLabel' => $count . ' mahasiswa',
+                        'status' => $unit->status ?: 'Aktif',
+                    ];
+                })->all();
+        } else {
+            $direktoratUnits = User::where('role', 'Petugas Unit')
+                ->whereNotNull('fakultas')
+                ->where('fakultas', 'not like', 'Program Studi%')
+                ->get()
+                ->groupBy('fakultas')
+                ->values()
+                ->map(function ($group, $idx) {
+                    $unitName = $group->first()->fakultas;
+                    return [
+                        'id' => $idx + 1,
+                        'nama' => $unitName,
+                        'tipe' => 'Direktorat',
+                        'jumlahLabel' => $group->count() . ' petugas',
+                        'status' => $group->contains('status_akun', 'Aktif') ? 'Aktif' : 'Nonaktif',
+                    ];
+                })->all();
+
+            $prodiUnits = User::where('role', 'Mahasiswa')
+                ->whereNotNull('prodi')
+                ->get()
+                ->groupBy('prodi')
+                ->values()
+                ->map(function ($group, $idx) {
+                    $prodiName = $group->first()->prodi;
+                    return [
+                        'id' => $idx + 1,
+                        'nama' => str_starts_with($prodiName, 'Program Studi') ? $prodiName : 'Program Studi ' . $prodiName,
+                        'tipe' => 'Program Studi',
+                        'jumlahLabel' => $group->count() . ' mahasiswa',
+                        'status' => 'Aktif',
+                    ];
+                })->all();
+        }
 
         return view('superadmin.unit-penangan', compact('authUser', 'direktoratUnits', 'prodiUnits'));
     }
@@ -438,7 +534,7 @@ class DashboardController extends Controller
                     'id' => $unit->id,
                     'nama' => $unit->nama_unit,
                     'tipe' => $unit->tipe,
-                    'jumlahLabel' => $validated['jumlahLabel'] ?: ($unit->tipe === 'Direktorat' ? '1 petugas' : '20 mahasiswa'),
+                    'jumlahLabel' => $validated['jumlahLabel'] ?: ($unit->tipe === 'Direktorat' ? '1 petugas' : '0 mahasiswa'),
                     'status' => $unit->status,
                 ],
             ]);
@@ -450,6 +546,7 @@ class DashboardController extends Controller
     public function superAdminUnitPenanganUpdate(Request $request, $id)
     {
         $unit = \App\Models\UnitPenangan::findOrFail($id);
+        $oldName = $unit->nama_unit;
 
         $validated = $request->validate([
             'nama' => 'required|string|max:255|unique:unit_penangan,nama_unit,' . $unit->id,
@@ -457,10 +554,15 @@ class DashboardController extends Controller
             'jumlahLabel' => 'nullable|string|max:100',
         ]);
 
+        $newName = trim($validated['nama']);
         $unit->update([
-            'nama_unit' => trim($validated['nama']),
+            'nama_unit' => $newName,
             'status' => $validated['status'],
         ]);
+
+        if ($oldName !== $newName) {
+            User::where('fakultas', $oldName)->update(['fakultas' => $newName]);
+        }
 
         $authUser = Auth::user() ?? User::where('role', 'Super Admin')->first();
         \App\Models\LogAktivitas::catat(
@@ -515,4 +617,3 @@ class DashboardController extends Controller
         return redirect()->route('superadmin.unit-penangan')->with('success', "Unit {$namaUnit} berhasil dihapus.");
     }
 }
-

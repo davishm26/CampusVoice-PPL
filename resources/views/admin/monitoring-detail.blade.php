@@ -214,18 +214,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-
-                    <div class="relative w-64 sm:w-80 md:w-96">
-                        <input
-                            type="text"
-                            placeholder="Cari nomor tiket atau laporan..."
-                            onkeydown="if(event.key === 'Enter'){ window.location.href='{{ route('admin.monitoring') }}'; }"
-                            class="w-full bg-[#FFFFFF] border border-[#E5E7EB] rounded-lg py-2 px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
-                        />
-                    </div>
                 </div>
 
-                <div class="flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-3 sm:gap-4 ml-auto">
                     <a
                         href="{{ route('admin.notifikasi') }}"
                         class="relative p-2 rounded-lg border border-[#E5E7EB] text-[#6B7280] hover:text-[#B01116] hover:bg-gray-50 transition cursor-pointer"
@@ -258,6 +249,15 @@
             <!-- ========================================================= -->
             <main class="flex-1 min-h-0 overflow-y-auto content-gradient-bg px-4 sm:px-8 lg:px-10 py-8">
                 <div class="max-w-7xl mx-auto space-y-6">
+
+                    @if (session('success'))
+                        <div class="rounded-xl bg-emerald-500/90 text-white p-4 shadow-lg backdrop-blur-xs flex items-center gap-3">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span class="text-sm font-semibold">{{ session('success') }}</span>
+                        </div>
+                    @endif
 
                     <!-- Header Detail Laporan -->
                     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -329,13 +329,13 @@
                                     </div>
 
                                     <p class="text-xs sm:text-sm text-[#6B7280]">
-                                        Progres <span class="font-extrabold text-[#252525]">{{ $laporan->progres ?? 0 }}%</span>
+                                        Progres <span class="font-extrabold text-[#252525]">{{ $laporan->display_progres }}%</span>
                                     </p>
                                 </div>
 
                                 <!-- Progress Bar -->
                                 <div class="w-full bg-[#E5E7EB] h-2 rounded-full overflow-hidden">
-                                    <div class="bg-[#B01116] h-full rounded-full transition-all duration-300" style="width: {{ $laporan->progres ?? 0 }}%;"></div>
+                                    <div class="bg-[#B01116] h-full rounded-full transition-all duration-300" style="width: {{ $laporan->display_progres }}%;"></div>
                                 </div>
 
                                 <!-- Grid Info 2x2 -->
@@ -370,6 +370,13 @@
                                         {{ $laporan->deskripsi }}
                                     </p>
                                 </div>
+
+                                @if (!empty($laporan->catatan_internal))
+                                    <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-4">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-800">CATATAN INTERNAL / PENYALURAN</p>
+                                        <p class="text-xs sm:text-sm text-[#252525] mt-1 leading-relaxed">{{ $laporan->catatan_internal }}</p>
+                                    </div>
+                                @endif
 
                                 <!-- Bukti Pendukung -->
                                 <div class="pt-1">
@@ -531,6 +538,32 @@
                                         <p class="text-xs text-[#6B7280]">Belum ada tanggapan pada laporan ini.</p>
                                     @endforelse
                                 </div>
+
+                                <!-- Form Tambah Tanggapan Admin SSC -->
+                                <form method="POST" action="{{ route('laporan.tanggapan', $laporan->nomor_tiket) }}" class="pt-4 border-t border-[#E5E7EB] space-y-3">
+                                    @csrf
+                                    <div>
+                                        <label for="pesan-admin" class="block text-xs font-bold text-[#252525] mb-1.5">
+                                            Tulis Tanggapan / Catatan Koordinasi
+                                        </label>
+                                        <textarea
+                                            id="pesan-admin"
+                                            name="pesan"
+                                            rows="3"
+                                            required
+                                            placeholder="Tuliskan tanggapan atau informasi tindak lanjut untuk pelapor dan unit penangan..."
+                                            class="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] focus:bg-[#FFFFFF] p-3 text-xs sm:text-sm text-[#252525] placeholder-[#6B7280] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
+                                        ></textarea>
+                                    </div>
+                                    <div class="flex justify-end">
+                                        <button
+                                            type="submit"
+                                            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B01116] hover:bg-[#8e0d12] text-xs font-bold text-[#FFFFFF] shadow-sm transition cursor-pointer"
+                                        >
+                                            <span>Kirim Tanggapan</span>
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
 
                         </div>
