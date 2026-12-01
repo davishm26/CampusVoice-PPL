@@ -33,6 +33,7 @@ Route::get('/riwayat', [LaporanController::class, 'riwayat']);
 
 Route::get('/laporan/detail/{tiket?}', [LaporanController::class, 'detail'])->name('laporan.detail');
 Route::get('/laporan/bukti/{tiket}', [LaporanController::class, 'showBukti'])->name('laporan.bukti');
+Route::get('/laporan/bukti-penyelesaian/{tiket}', [LaporanController::class, 'showBuktiPenyelesaian'])->name('laporan.bukti-penyelesaian');
 Route::get('/detail-laporan/{tiket?}', [LaporanController::class, 'detail']);
 Route::post('/laporan/detail/{tiket}/tanggapan', [LaporanController::class, 'storeTanggapan'])->name('laporan.tanggapan');
 Route::post('/laporan/detail/{tiket}/buka-kembali', [LaporanController::class, 'bukaKembali'])->name('laporan.reopen');

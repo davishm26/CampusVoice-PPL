@@ -22,6 +22,9 @@ class Laporan extends Model
         'berkas_bukti',
         'berkas_nama',
         'berkas_ukuran',
+        'bukti_penyelesaian',
+        'bukti_penyelesaian_nama',
+        'bukti_penyelesaian_ukuran',
         'is_anonim',
         'status',
         'prioritas',
@@ -123,6 +126,44 @@ class Laporan extends Model
         }
 
         return route('laporan.bukti', $this->nomor_tiket);
+    }
+
+    public function getBuktiPenyelesaianExtensionAttribute(): string
+    {
+        $source = $this->bukti_penyelesaian ?: $this->bukti_penyelesaian_nama ?: '';
+
+        return strtolower(pathinfo($source, PATHINFO_EXTENSION));
+    }
+
+    public function getBuktiPenyelesaianUrlAttribute(): ?string
+    {
+        if (!$this->bukti_penyelesaian) {
+            return null;
+        }
+
+        return route('laporan.bukti-penyelesaian', $this->nomor_tiket);
+    }
+
+    /**
+     * Selaraskan persentase progres agar konsisten dengan status laporan.
+     */
+    public static function resolveProgresForStatus(?string $status, ?int $progres = null): int
+    {
+        $val = max(0, min(100, (int) ($progres ?? 0)));
+
+        return match ($status) {
+            'Selesai' => 100,
+            'Ditolak' => 0,
+            'Menunggu Verifikasi' => ($val > 0 && $val <= 30) ? $val : 10,
+            'Diteruskan' => 35,
+            'Diproses' => ($val >= 40 && $val < 100) ? $val : 60,
+            default => $val,
+        };
+    }
+
+    public function getDisplayProgresAttribute(): int
+    {
+        return self::resolveProgresForStatus($this->status, $this->progres);
     }
 }
 

@@ -464,6 +464,106 @@
                                     @endif
                                 </div>
 
+                                <!-- Bukti Penyelesaian (dari Unit Penangan) -->
+                                @if ($laporan && ($laporan->bukti_penyelesaian || $laporan->bukti_penyelesaian_nama))
+                                    @php
+                                        $penyelesaianUrl = $laporan->bukti_penyelesaian_url;
+                                        $penyelesaianExt = $laporan->bukti_penyelesaian_extension;
+                                        $penyelesaianIsImage = in_array($penyelesaianExt, ['jpg', 'jpeg', 'png', 'gif', 'webp']);
+                                        $penyelesaianIsPdf = $penyelesaianExt === 'pdf';
+                                    @endphp
+                                    <div class="pt-1" x-data="{ showPenyelesaianModal: false }">
+                                        <h3 class="text-sm font-bold text-[#252525] mb-2">Bukti Penyelesaian</h3>
+                                        <div class="border border-[#E5E7EB] rounded-xl p-3.5 space-y-3">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <div class="flex items-center gap-3 min-w-0">
+                                                    @if ($penyelesaianUrl && $penyelesaianIsImage)
+                                                        <button type="button" @click="showPenyelesaianModal = true" class="w-12 h-12 rounded-lg overflow-hidden border border-[#E5E7EB] bg-gray-100 shrink-0 cursor-pointer hover:opacity-90 transition">
+                                                            <img src="{{ $penyelesaianUrl }}" alt="{{ $laporan->bukti_penyelesaian_nama ?: 'Bukti Penyelesaian' }}" class="w-full h-full object-cover" />
+                                                        </button>
+                                                    @else
+                                                        <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 text-[#6B7280]">
+                                                            <svg class="w-5 h-5 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                                                <polyline points="14 2 14 8 20 8"/>
+                                                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                                                <line x1="16" y1="17" x2="8" y2="17"/>
+                                                            </svg>
+                                                        </div>
+                                                    @endif
+                                                    <div class="min-w-0">
+                                                        <p class="text-xs sm:text-sm font-bold text-[#252525] truncate">{{ $laporan->bukti_penyelesaian_nama ?: 'Bukti_Penyelesaian_Unit' }}</p>
+                                                        <p class="text-[11px] text-[#6B7280] mt-0.5">{{ $laporan->bukti_penyelesaian_ukuran ?: 'Dokumen penyelesaian' }}</p>
+                                                    </div>
+                                                </div>
+
+                                                @if ($penyelesaianUrl)
+                                                    <div class="flex items-center gap-3 shrink-0">
+                                                        <button
+                                                            type="button"
+                                                            @click="showPenyelesaianModal = true"
+                                                            class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#B01116] hover:text-[#8e0d12] transition cursor-pointer"
+                                                        >
+                                                            <svg class="w-4 h-4 text-[#B01116]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                                                <circle cx="12" cy="12" r="3"/>
+                                                            </svg>
+                                                            <span>Lihat Berkas</span>
+                                                        </button>
+                                                    </div>
+                                                @else
+                                                    <span class="text-xs text-gray-500 italic">Terlampir</span>
+                                                @endif
+                                            </div>
+
+                                            @if ($penyelesaianUrl && $penyelesaianIsImage)
+                                                <button type="button" @click="showPenyelesaianModal = true" class="block w-full rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F9FAFB] p-2 hover:border-[#B01116]/40 transition cursor-pointer">
+                                                    <img src="{{ $penyelesaianUrl }}" alt="{{ $laporan->bukti_penyelesaian_nama ?: 'Bukti Penyelesaian' }}" class="max-h-56 mx-auto rounded-md object-contain" />
+                                                </button>
+                                            @endif
+                                        </div>
+
+                                        @if ($penyelesaianUrl)
+                                            <div
+                                                x-show="showPenyelesaianModal"
+                                                x-cloak
+                                                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+                                                @keydown.escape.window="showPenyelesaianModal = false"
+                                            >
+                                                <div @click.away="showPenyelesaianModal = false" class="bg-[#FFFFFF] rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-[#E5E7EB]">
+                                                    <div class="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+                                                        <div class="min-w-0">
+                                                            <h4 class="text-sm font-bold text-[#252525]">Pratinjau Bukti Penyelesaian</h4>
+                                                            <p class="text-[11px] text-[#6B7280] truncate">{{ $laporan->bukti_penyelesaian_nama ?: 'Bukti Penyelesaian' }}{{ $laporan->bukti_penyelesaian_ukuran ? ' (' . $laporan->bukti_penyelesaian_ukuran . ')' : '' }}</p>
+                                                        </div>
+                                                        <button type="button" @click="showPenyelesaianModal = false" class="p-1 rounded-lg text-[#6B7280] hover:text-[#252525] hover:bg-gray-100 cursor-pointer">
+                                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                        </button>
+                                                    </div>
+                                                    <div class="my-5 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] p-4 text-center overflow-hidden">
+                                                        @if ($penyelesaianIsImage)
+                                                            <img src="{{ $penyelesaianUrl }}" alt="{{ $laporan->bukti_penyelesaian_nama ?: 'Bukti Penyelesaian' }}" class="max-h-[28rem] mx-auto rounded-lg object-contain" />
+                                                        @elseif ($penyelesaianIsPdf)
+                                                            <iframe src="{{ $penyelesaianUrl }}" class="w-full h-96 rounded-lg border border-[#E5E7EB]"></iframe>
+                                                        @else
+                                                            <p class="text-sm font-bold text-[#252525]">{{ $laporan->bukti_penyelesaian_nama ?: 'Bukti Penyelesaian' }}</p>
+                                                            <p class="text-xs text-[#6B7280] mt-1">Klik tombol di bawah untuk membuka berkas lampiran.</p>
+                                                        @endif
+                                                    </div>
+                                                    <div class="flex justify-end gap-2">
+                                                        <a href="{{ $penyelesaianUrl }}" target="_blank" class="px-4 py-2 rounded-xl border border-[#E5E7EB] text-xs font-bold text-[#252525] hover:bg-gray-50 transition">
+                                                            Buka di Tab Baru
+                                                        </a>
+                                                        <button type="button" @click="showPenyelesaianModal = false" class="px-4 py-2 rounded-xl bg-[#B01116] text-xs font-bold text-[#FFFFFF] hover:bg-[#970e13] transition cursor-pointer">
+                                                            Tutup
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+
                             </div>
 
                             <!-- KARTU 2: Diskusi dan Tanggapan Dinamis -->

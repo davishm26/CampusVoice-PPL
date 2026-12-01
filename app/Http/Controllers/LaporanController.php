@@ -225,7 +225,7 @@ class LaporanController extends Controller
     public function detail(Request $request, $tiket = null)
     {
         $tiket = $tiket ?: $request->route('tiket') ?: $request->query('tiket');
-        
+
         $laporan = null;
         if ($tiket) {
             $laporan = Laporan::with(['tanggapans', 'trackings', 'user'])
@@ -262,6 +262,24 @@ class LaporanController extends Controller
         }
 
         return response()->file(Storage::disk('public')->path($laporan->berkas_bukti));
+    }
+
+    /**
+     * Sajikan berkas bukti penyelesaian dari unit penangan secara aman.
+     */
+    public function showBuktiPenyelesaian($tiket)
+    {
+        $laporan = Laporan::where('nomor_tiket', $tiket)->firstOrFail();
+
+        if (Auth::check() && Auth::user()->role === 'Mahasiswa' && $laporan->user_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses ke berkas bukti penyelesaian laporan ini.');
+        }
+
+        if (!$laporan->bukti_penyelesaian || !Storage::disk('public')->exists($laporan->bukti_penyelesaian)) {
+            abort(404, 'Berkas bukti penyelesaian tidak ditemukan.');
+        }
+
+        return response()->file(Storage::disk('public')->path($laporan->bukti_penyelesaian));
     }
 
     public function storeTanggapan(Request $request, $tiket)
@@ -603,11 +621,14 @@ class LaporanController extends Controller
                 $file = $request->file('bukti_penyelesaian');
                 $path = $file->store('bukti-penyelesaian', 'public');
                 $bytes = $file->getSize();
-                $updateData['berkas_bukti'] = $path;
-                $updateData['berkas_nama'] = $file->getClientOriginalName();
-                $updateData['berkas_ukuran'] = $bytes >= 1048576
+                $sizeFormatted = $bytes >= 1048576
                     ? number_format($bytes / 1048576, 2) . ' MB'
                     : number_format(max(1, $bytes / 1024), 0) . ' KB';
+
+                // Simpan ke kolom khusus bukti_penyelesaian agar tidak menimpa berkas bukti awal milik mahasiswa
+                $updateData['bukti_penyelesaian'] = $path;
+                $updateData['bukti_penyelesaian_nama'] = $file->getClientOriginalName();
+                $updateData['bukti_penyelesaian_ukuran'] = $sizeFormatted;
             }
 
             $dbLaporan->update($updateData);
