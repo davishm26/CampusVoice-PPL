@@ -294,7 +294,7 @@
                                     x-model="searchQuery"
                                     placeholder="Cari nama, email, atau unit..."
                                     aria-label="Cari akun"
-                                    class="w-full bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl py-2.5 px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#9CA3AF] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
+                                    class="w-full h-11 bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl px-3.5 text-xs sm:text-sm text-[#252525] placeholder-[#9CA3AF] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition"
                                 />
                             </div>
 
@@ -303,7 +303,7 @@
                                 <select
                                     x-model="filterStatus"
                                     aria-label="Filter Status"
-                                    class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl py-2.5 pl-3.5 pr-9 text-xs sm:text-sm font-medium text-[#252525] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition cursor-pointer"
+                                    class="h-11 bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl pl-3.5 pr-9 text-xs sm:text-sm font-medium text-[#252525] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition cursor-pointer"
                                 >
                                     <option value="">Semua Status</option>
                                     <option value="Aktif">Aktif</option>
@@ -316,7 +316,7 @@
                                 <select
                                     x-model="filterRole"
                                     aria-label="Filter Peran"
-                                    class="bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl py-2.5 pl-3.5 pr-9 text-xs sm:text-sm font-medium text-[#252525] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition cursor-pointer"
+                                    class="h-11 bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl pl-3.5 pr-9 text-xs sm:text-sm font-medium text-[#252525] focus:border-[#B01116] focus:outline-none focus:ring-1 focus:ring-[#B01116] transition cursor-pointer"
                                 >
                                     <option value="">Semua Peran</option>
                                     <option value="Admin SSC">Admin SSC</option>
@@ -331,7 +331,7 @@
                                 <button
                                     type="button"
                                     @click="resetFilters()"
-                                    class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] hover:bg-gray-50 text-[#B01116] text-xs sm:text-sm font-semibold border border-[#E5E7EB] transition cursor-pointer"
+                                    class="h-11 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[#FFFFFF] hover:bg-gray-50 text-[#B01116] text-xs sm:text-sm font-semibold border border-[#E5E7EB] transition cursor-pointer"
                                 >
                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <line x1="18" y1="6" x2="6" y2="18"/>
@@ -347,7 +347,7 @@
                             <button
                                 type="button"
                                 @click="openAddModal()"
-                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFFFFF] hover:bg-gray-50 text-[#B01116] text-xs sm:text-sm font-bold border border-[#E5E7EB] shadow-md transition cursor-pointer"
+                                class="h-11 inline-flex items-center gap-2 px-4 rounded-xl bg-[#FFFFFF] hover:bg-gray-50 text-[#B01116] text-xs sm:text-sm font-bold border border-[#E5E7EB] shadow-md transition cursor-pointer"
                             >
                                 <span class="text-base leading-none font-bold">+</span>
                                 <span>Tambah Akun</span>
@@ -358,50 +358,65 @@
                     <!-- Tabel Akun Staf -->
                     <section class="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] shadow-xl overflow-hidden">
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
+                            <table class="w-full min-w-[1040px] table-fixed text-left border-collapse">
+                                <colgroup>
+                                    <col class="w-[19%]">
+                                    <col class="w-[26%]">
+                                    <col class="w-[13%]">
+                                    <col class="w-[16%]">
+                                    <col class="w-[9%]">
+                                    <col class="w-[10%]">
+                                    <col class="w-[7%]">
+                                </colgroup>
                                 <thead>
                                     <tr class="bg-[#F9FAFB] border-b border-[#E5E7EB]">
-                                        <th class="py-3.5 px-6 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">NAMA</th>
-                                        <th class="py-3.5 px-4 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">EMAIL INSTITUSI</th>
-                                        <th class="py-3.5 px-4 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">PERAN</th>
-                                        <th class="py-3.5 px-4 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">UNIT PENUGASAN</th>
-                                        <th class="py-3.5 px-4 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">STATUS</th>
-                                        <th class="py-3.5 px-4 text-[11px] font-bold uppercase tracking-wider text-[#6B7280]">AKTIVITAS TERAKHIR</th>
-                                        <th class="py-3.5 px-6 text-right text-[11px] font-bold uppercase tracking-wider text-[#6B7280]"></th>
+                                        <th class="py-3.5 px-5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] whitespace-nowrap">NAMA</th>
+                                        <th class="py-3.5 px-5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] whitespace-nowrap">EMAIL INSTITUSI</th>
+                                        <th class="py-3.5 px-5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] whitespace-nowrap">PERAN</th>
+                                        <th class="py-3.5 px-5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] whitespace-nowrap">UNIT PENUGASAN</th>
+                                        <th class="py-3.5 px-5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] whitespace-nowrap">STATUS</th>
+                                        <th class="py-3.5 px-5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] whitespace-nowrap">AKTIVITAS TERAKHIR</th>
+                                        <th class="py-3.5 px-5 text-right text-[11px] font-bold uppercase tracking-wider text-[#6B7280] whitespace-nowrap"></th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-[#F3F4F6]">
                                     <template x-for="akun in filteredAccounts" :key="akun.id">
-                                        <tr class="hover:bg-[#F9FAFB]/70 transition">
-                                            <td class="py-4 px-6 text-xs sm:text-[13px] font-bold text-[#252525] whitespace-nowrap" x-text="akun.name"></td>
-                                            <td class="py-4 px-4 text-xs sm:text-[13px] text-[#6B7280] whitespace-nowrap" x-text="akun.email"></td>
-                                            <td class="py-4 px-4 whitespace-nowrap">
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F1F5F9] text-[#334155] text-[11px] font-semibold">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-[#475569]"></span>
+                                        <tr class="align-middle hover:bg-[#F9FAFB]/70 transition">
+                                            <td class="py-4 px-5 align-middle">
+                                                <div class="text-xs sm:text-[13px] font-bold text-[#252525] truncate" :title="akun.name" x-text="akun.name"></div>
+                                            </td>
+                                            <td class="py-4 px-5 align-middle">
+                                                <div class="text-xs sm:text-[13px] text-[#6B7280] truncate" :title="akun.email" x-text="akun.email"></div>
+                                            </td>
+                                            <td class="py-4 px-5 align-middle whitespace-nowrap">
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F1F5F9] text-[#334155] text-[11px] font-semibold whitespace-nowrap">
+                                                    <span class="w-1.5 h-1.5 rounded-full bg-[#475569] shrink-0"></span>
                                                     <span x-text="akun.role"></span>
                                                 </span>
                                             </td>
-                                            <td class="py-4 px-4 text-xs sm:text-[13px] text-[#4B5563]" x-text="akun.unit"></td>
-                                            <td class="py-4 px-4 whitespace-nowrap">
+                                            <td class="py-4 px-5 align-middle">
+                                                <div class="text-xs sm:text-[13px] text-[#4B5563] leading-snug line-clamp-2" :title="akun.unit" x-text="akun.unit"></div>
+                                            </td>
+                                            <td class="py-4 px-5 align-middle whitespace-nowrap">
                                                 <span
-                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap"
                                                     :class="akun.status === 'Aktif'
                                                         ? 'bg-[#ECFDF5] text-[#16A34A]'
                                                         : 'bg-[#FEF2F2] text-[#DC2626]'"
                                                 >
                                                     <span
-                                                        class="w-1.5 h-1.5 rounded-full"
+                                                        class="w-1.5 h-1.5 rounded-full shrink-0"
                                                         :class="akun.status === 'Aktif' ? 'bg-[#16A34A]' : 'bg-[#DC2626]'"
                                                     ></span>
                                                     <span x-text="akun.status"></span>
                                                 </span>
                                             </td>
-                                            <td class="py-4 px-4 text-xs sm:text-[13px] text-[#6B7280] whitespace-nowrap" x-text="akun.last_activity"></td>
-                                            <td class="py-4 px-6 text-right whitespace-nowrap">
+                                            <td class="py-4 px-5 align-middle text-xs sm:text-[13px] text-[#6B7280] whitespace-nowrap" x-text="akun.last_activity"></td>
+                                            <td class="py-4 px-5 align-middle text-right whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     @click="openManageModal(akun)"
-                                                    class="text-xs font-bold text-[#B01116] hover:text-[#8F0D12] inline-flex items-center gap-1 cursor-pointer transition"
+                                                    class="text-xs font-bold text-[#B01116] hover:text-[#8F0D12] inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
                                                 >
                                                     <span>Kelola</span>
                                                     <span aria-hidden="true">&rarr;</span>
@@ -411,7 +426,7 @@
                                     </template>
 
                                     <tr x-show="filteredAccounts.length === 0" x-cloak>
-                                        <td colspan="7" class="py-10 px-6 text-center text-xs sm:text-sm text-[#6B7280]">
+                                        <td colspan="7" class="py-10 px-5 text-center text-xs sm:text-sm text-[#6B7280]">
                                             Tidak ada akun staf yang sesuai dengan filter pencarian.
                                         </td>
                                     </tr>

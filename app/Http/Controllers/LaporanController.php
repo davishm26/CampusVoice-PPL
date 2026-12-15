@@ -230,6 +230,8 @@ class LaporanController extends Controller
     public function detail(Request $request, $tiket = null)
     {
         $tiket = $tiket ?: $request->route('tiket') ?: $request->query('tiket');
+        $authUser = $this->getActiveUser();
+        $isMahasiswa = ($authUser->role ?? 'Mahasiswa') === 'Mahasiswa';
 
         $laporan = null;
         if ($tiket) {

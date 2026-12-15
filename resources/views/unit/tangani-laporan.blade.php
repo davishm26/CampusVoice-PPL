@@ -51,6 +51,31 @@
         fileError: '',
         previewModalOpen: false,
         previewPenyelesaianModalOpen: false,
+        syncProgresWithStatus() {
+            if (this.status === 'Selesai') {
+                this.progres = 100;
+            } else if (this.status === 'Diteruskan') {
+                this.progres = 35;
+            } else if (this.status === 'Diproses') {
+                this.progres = 65;
+            }
+            if (this.status !== 'Selesai') {
+                this.fileError = '';
+            }
+        },
+        syncStatusWithProgres() {
+            const p = Number(this.progres);
+            if (p >= 100) {
+                this.status = 'Selesai';
+            } else if (p <= 35) {
+                this.status = 'Diteruskan';
+            } else {
+                this.status = 'Diproses';
+            }
+            if (this.status !== 'Selesai') {
+                this.fileError = '';
+            }
+        },
         simulasikanPenyelesaian() {
             this.status = 'Selesai';
             this.progres = 100;
@@ -510,7 +535,7 @@
                                             type="range"
                                             min="0"
                                             max="100"
-                                            step="5"
+                                            step="1"
                                             x-model.number="progres"
                                             @input="syncStatusWithProgres()"
                                             class="w-full h-1.5 bg-[#E5E7EB] rounded-lg appearance-none cursor-pointer accent-[#B01116]"
